@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="球員評比">
+<meta name="theme-color" content="#1f5fa8">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>球員評比</title>
+<style>
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1b2430;--mut:#6b7686;--line:#dde3ea;--pri:#1f5fa8;--pri-ink:#fff;--star:#f5a524;--star-off:#d3d9e1;--hi:#e3f3e8;--hi-ink:#1e7a3c;--lo:#fdecea;--lo-ink:#b3261e;--danger:#c0392b;--seg:#e6eaf0;--f:#d6336c;--m:#1c7ed6}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11161d;--card:#1b222c;--ink:#e8edf3;--mut:#93a0b2;--line:#2c3542;--pri:#4b8fe0;--star-off:#3a4452;--hi:#173a24;--hi-ink:#7fd69b;--lo:#45201d;--lo-ink:#ff9a8f;--seg:#262f3b;--f:#f783ac;--m:#74c0fc}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#top{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:10px}
+#top h1{font-size:19px;margin:0;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{padding:16px;max-width:1300px;margin:0 auto}
+#tabs{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+#tabs button{flex:1;border:0;background:none;color:var(--mut);padding:8px 0 6px;font-size:13px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+#tabs button i{font-style:normal;font-size:22px;line-height:1}
+#tabs button.on{color:var(--pri);font-weight:600}
+button,input,select,textarea{font-family:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 14px;font-size:15px;min-height:42px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink)}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn.sm{min-height:34px;padding:5px 10px;font-size:14px}
+.icon{border:0;background:none;color:var(--mut);font-size:15px;padding:6px 10px;min-height:36px;cursor:pointer}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.muted{color:var(--mut)}.small{font-size:13px}.sp{flex:1}.pad{padding:10px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.badge{display:inline-block;background:var(--seg);border-radius:6px;padding:2px 8px;font-size:13px}
+.g{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:0 5px;border:1px solid}
+.g.F{color:var(--f);border-color:var(--f)}.g.M{color:var(--m);border-color:var(--m)}
+.empty{text-align:center;padding:60px 20px}.empty h2{margin:0 0 8px}
+h3.date{margin:22px 0 10px;font-size:17px}h3.date:first-child{margin-top:4px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.game{cursor:pointer}.gtop{display:flex;align-items:center;gap:8px;margin:-4px -6px 0 0}
+.gtop .no{font-weight:700;color:var(--mut);font-size:14px}
+.vs{display:flex;align-items:center;gap:10px;font-size:18px;margin:8px 0}.vs b{flex:1;min-width:0}.vs b:last-child{text-align:right}.vs span{color:var(--mut);font-size:14px}
+.vs .ph{color:var(--mut);font-weight:400;font-style:italic}
+.prog{height:6px;background:var(--seg);border-radius:4px;overflow:hidden;margin-bottom:4px}.prog div{height:100%;background:var(--pri)}
+.seg{display:flex;background:var(--seg);border-radius:12px;padding:4px;gap:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:10px 8px;font-size:16px;color:var(--ink);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--card);font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.seg.scroll{overflow-x:auto}.seg.scroll button{flex:0 0 auto;padding:10px 16px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,470px),1fr));gap:14px}
+.pc.dnp .rows,.pc.dnp .notes{opacity:.3;pointer-events:none}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.no{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:30px;padding:0 6px;border-radius:8px;background:var(--pri);color:var(--pri-ink);font-weight:700}
+.nm{font-size:18px}.avg{font-size:20px;font-weight:700;color:var(--pri);min-width:36px;text-align:right}
+.dnpl{display:flex;align-items:center;gap:4px;font-size:14px;color:var(--mut)}.dnpl input{width:20px;height:20px}
+.srow{display:flex;align-items:center;gap:6px;padding:1px 0}
+.cl{width:68px;flex:none;font-size:15px;white-space:nowrap}
+.stars{display:flex;flex:1;gap:1px}
+.st{flex:1;max-width:38px;aspect-ratio:1/1;border:0;background:none;font-size:clamp(21px,3vw,30px);color:var(--star-off);padding:0;line-height:1;cursor:pointer}
+.st.on{color:var(--star)}
+.sv{width:26px;text-align:right;font-weight:700;flex:none}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.notes textarea:last-child{grid-column:1/-1}
+textarea,input[type=text],input[type=date],input[type=time],input:not([type]),select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 10px;font-size:16px;background:var(--bg);color:var(--ink)}
+textarea{resize:vertical}
+label.f{display:block;margin-top:12px;font-size:14px;color:var(--mut)}label.f>*{margin-top:4px;color:var(--ink)}
+.team .th{display:flex;align-items:center;gap:10px;cursor:pointer;font-size:17px}
+.team{margin-bottom:10px}.plist{margin-top:10px;border-top:1px solid var(--line)}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}.filters select{width:auto;flex:1;min-width:130px}
+.tw{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:15px;white-space:nowrap}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}
+th{position:sticky;top:0;background:var(--card);cursor:pointer;font-size:14px;color:var(--mut)}th.on{color:var(--pri)}
+td.l,th.l{text-align:left}tbody tr{cursor:pointer}
+td.hi{background:var(--hi);color:var(--hi-ink);font-weight:700}td.lo{background:var(--lo);color:var(--lo-ink)}
+td b.big{font-size:17px;color:var(--pri)}
+.flag{border:0;background:none;font-size:22px;color:var(--star-off);cursor:pointer;padding:0 4px}.flag.on{color:var(--star)}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+#modal[hidden]{display:none}
+.sheet{background:var(--card);width:min(640px,100%);max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media (min-width:700px){#modal{align-items:center}.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 4px;font-size:20px}
+.bar{display:flex;align-items:center;gap:8px;margin:6px 0}.bar span:first-child{width:68px;white-space:nowrap}.bar .bt{flex:1;height:12px;background:var(--seg);border-radius:6px;overflow:hidden}.bar .bt div{height:100%;background:var(--star)}.bar b{width:34px;text-align:right}
+.gh{border-top:1px solid var(--line);padding:10px 0}.gh .sc{display:flex;gap:10px;flex-wrap:wrap;font-size:14px;margin:4px 0}
+.note{font-size:14px;margin:2px 0}.note em{font-style:normal;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:20px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30}
+#toast.show{opacity:1}
+.set .card{margin-bottom:14px}.set h3{margin:0 0 4px}
+@media (max-width:520px){.notes{grid-template-columns:1fr}.cl{width:60px;font-size:13px}}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main id="main"></main>
+<nav id="tabs">
+  <button data-act="go" data-v="games"><i>🏆</i>賽程評分</button>
+  <button data-act="go" data-v="roster"><i>👥</i>名單</button>
+  <button data-act="go" data-v="overview"><i>📊</i>球員總覽</button>
+  <button data-act="go" data-v="settings"><i>⚙️</i>設定備份</button>
+</nav>
+<div id="modal" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+<script>
+const SEED=/*SEED*/null;
+const CATS=['投籃','籃板','防守','組織能力','企圖心'];
+const WD='日一二三四五六';
+const KEY='korf-scout-v1';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+function blank(){return{groups:['公開一級','公開二級','社會組'],teams:[],players:[],games:[],ratings:{},flags:{},pnotes:{}}}
+function fromSeed(){const s=blank();if(!SEED)return s;const byName={};
+  SEED.teams.forEach(t=>{const id=uid();byName[t.name]=id;s.teams.push({id,name:t.name,group:t.group});
+    t.players.forEach(([no,name,g])=>s.players.push({id:uid(),teamId:id,no,name,gender:g,pos:''}))});
+  SEED.games.forEach(([no,date,time,group,pool,a,b,note])=>s.games.push({id:uid(),no,date,time,group,teamA:byName[a]||'',teamB:byName[b]||'',labelA:byName[a]?'':a,labelB:byName[b]?'':b,note:[pool,note].filter(Boolean).join(' ')}));
+  return s}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.teams))return Object.assign(blank(),d)}catch(e){}return fromSeed()}
+let S=load();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('⚠️ 儲存失敗：'+e.message)}}
+save();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+let V={view:'games',game:null,side:0,group:'',ovGroup:'',ovTeam:'',ovGender:'',sort:'avg',flagOnly:false,open:{}};
+
+const team=id=>S.teams.find(t=>t.id===id);
+const player=id=>S.players.find(p=>p.id===id);
+const numKey=n=>{const x=parseInt(n,10);return isNaN(x)?9999:x};
+const playersOf=tid=>S.players.filter(p=>p.teamId===tid).sort((a,b)=>(a.gender||'').localeCompare(b.gender||'')||numKey(a.no)-numKey(b.no));
+const fmtDate=d=>{if(!d)return'';const x=new Date(d+'T00:00');return `${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）`};
+function nextDow(dow){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+(dow-d.getDay()+7)%7);return iso(d)}
+const gSpan=g=>g?`<span class="g ${g}">${g==='F'?'女':'男'}</span>`:'';
+const sideName=(g,i)=>{const t=team(i?g.teamB:g.teamA);return t?esc(t.name):`<span class="ph">${esc((i?g.labelB:g.labelA)||'未定')}</span>`};
+const blankRec=()=>({s:[0,0,0,0,0],pros:'',cons:'',note:'',dnp:false});
+function rec(g,p,create){let G=S.ratings[g];if(!G){if(!create)return null;G=S.ratings[g]={}}
+  if(!G[p]){if(!create)return null;G[p]=blankRec()}if(G[p].note===undefined)G[p].note='';return G[p]}
+const rated=r=>r&&!r.dnp&&r.s.some(v=>v>0);
+const avgOf=a=>{const v=a.filter(x=>x>0);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
+const f1=v=>v?v.toFixed(1):'–';
+const gameSort=(a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')||(+a.no||0)-(+b.no||0);
+function stats(pid){const per=CATS.map(()=>[]);const games=[];
+  [...S.games].sort(gameSort).forEach(g=>{const r=rec(g.id,pid);if(rated(r)||(r&&(r.pros||r.cons||r.note))){games.push({g,r});if(rated(r))r.s.forEach((v,i)=>{if(v>0)per[i].push(v)})}});
+  const cat=per.map(avgOf);return{n:games.filter(x=>rated(x.r)).length,cat,avg:avgOf(cat),games}}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
+function openModal(h){$('#sheet').innerHTML=h;$('#modal').hidden=false;$('#sheet').scrollTop=0}
+function closeModal(){$('#modal').hidden=true;$('#sheet').innerHTML=''}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
+function setTop(t,l='',r=''){$('#top').innerHTML=`${l}<h1>${t}</h1>${r}`}
+const empty=(h,p,b='')=>`<div class="empty"><h2>${h}</h2><p class="muted">${p}</p>${b}</div>`;
+
+function render(){const cur=V.view==='rate'?'games':V.view;document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));
+  ({games:vGames,rate:vRate,roster:vRoster,overview:vOverview,settings:vSettings})[V.view]($('#main'))}
+
+/* ---------- 賽程 ---------- */
+function vGames(m){setTop('賽程與評分','',`<button class="btn pri" data-act="gameNew">＋ 新增比賽</button>`);
+  if(!S.teams.length){m.innerHTML=empty('還沒有隊伍名單','有名單檔的話，到「設定備份」→「從備份檔還原」匯入；或到「名單」自己新增隊伍與球員。','<div class="row" style="justify-content:center"><button class="btn pri" data-act="go" data-v="settings">匯入名單檔</button><button class="btn" data-act="go" data-v="roster">前往名單</button></div>');return}
+  if(!S.games.length){m.innerHTML=empty('還沒有比賽','按右上角「新增比賽」，選日期與對戰兩隊。');return}
+  const by={};[...S.games].sort(gameSort).forEach(g=>(by[g.date]??=[]).push(g));
+  const today=iso(new Date());
+  m.innerHTML=Object.entries(by).map(([d,gs])=>`<h3 class="date" id="d-${d}">${fmtDate(d)}${d===today?' <span class="badge">今天</span>':''}</h3><div class="glist">${gs.map(gameCard).join('')}</div>`).join('');
+  const t=document.getElementById('d-'+today);if(t&&!vGames._scrolled){vGames._scrolled=1;t.scrollIntoView()}}
+function gameCard(g){const ps=[...playersOf(g.teamA),...playersOf(g.teamB)];const done=ps.filter(p=>rated(rec(g.id,p.id))).length;
+  return `<div class="card game" data-act="rate" data-id="${g.id}"><div class="gtop">${g.no?`<span class="no">#${esc(g.no)}</span>`:''}${g.time?`<b>${esc(g.time)}</b>`:''}<span class="badge">${esc(g.group)}</span><span class="muted small">${esc(g.note||'')}</span><span class="sp"></span><button class="icon" data-act="gameEdit" data-id="${g.id}">編輯</button></div>
+  <div class="vs"><b>${sideName(g,0)}</b><span>vs</span><b>${sideName(g,1)}</b></div><div class="prog"><div style="width:${ps.length?done/ps.length*100:0}%"></div></div><div class="muted small">已評 ${done} / ${ps.length} 人</div></div>`}
+function gameForm(g){const isNew=!g;g=g||{date:nextDow(6),time:'',no:'',group:V.group||S.groups[0],teamA:'',teamB:'',labelA:'',labelB:'',note:''};
+  openModal(`<h2>${isNew?'新增比賽':'編輯比賽'}</h2>
+  <label class="f">日期 <span id="fWd"></span><input type="date" id="fDate" value="${g.date}"></label>
+  <div class="row" style="margin-top:6px"><button class="btn sm" data-act="setDate" data-v="6">本週六</button><button class="btn sm" data-act="setDate" data-v="0">本週日</button></div>
+  <div class="row"><label class="f" style="flex:1;margin:0">時間<input type="time" id="fTime" value="${esc(g.time)}"></label><label class="f" style="flex:1;margin:0">場次<input id="fNo" value="${esc(g.no)}" inputmode="numeric"></label></div>
+  <label class="f">組別<select id="fGroup">${S.groups.map(x=>`<option ${x===g.group?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <label class="f">隊伍 A ${g.labelA?`（原賽程：${esc(g.labelA)}）`:''}<select id="fA"></select></label>
+  <label class="f">隊伍 B ${g.labelB?`（原賽程：${esc(g.labelB)}）`:''}<select id="fB"></select></label>
+  <label class="f">備註（分組／場地／輪次）<input id="fNote" value="${esc(g.note)}"></label>
+  <div class="row">${isNew?'':`<button class="btn danger" data-act="gameDel" data-id="${g.id}">刪除</button>`}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="gameSave" data-id="${g.id||''}">儲存</button></div>`);
+  const fill=()=>{const ts=S.teams.filter(t=>t.group===$('#fGroup').value);const o='<option value="">（未定）</option>'+ts.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+    $('#fA').innerHTML=o;$('#fB').innerHTML=o;if(ts.find(t=>t.id===g.teamA))$('#fA').value=g.teamA;if(ts.find(t=>t.id===g.teamB))$('#fB').value=g.teamB};
+  const wd=()=>{const v=$('#fDate').value;$('#fWd').textContent=v?fmtDate(v):''};
+  $('#fGroup').onchange=fill;$('#fDate').oninput=wd;fill();wd()}
+
+/* ---------- 評分 ---------- */
+function vRate(m){const g=S.games.find(x=>x.id===V.game);if(!g){V.view='games';return render()}
+  const tid=V.side?g.teamB:g.teamA;
+  setTop(`${g.no?'#'+esc(g.no)+' ':''}${fmtDate(g.date)} ${esc(g.time||'')} ${esc(g.group)}`,`<button class="btn" data-act="go" data-v="games">‹ 賽程</button>`,tid?`<button class="btn" data-act="pNew" data-id="${tid}">＋ 臨時球員</button>`:'');
+  const seg=`<div class="seg">${[0,1].map(i=>`<button class="${i===V.side?'on':''}" data-act="side" data-v="${i}">${sideName(g,i)}</button>`).join('')}</div>`;
+  if(!tid){m.innerHTML=seg+empty('這一邊的隊伍還沒決定','（例如四強賽）等對戰確定後，按下方設定隊伍。',`<button class="btn pri" data-act="gameEdit" data-id="${g.id}">設定隊伍</button>`);return}
+  const ps=playersOf(tid);
+  m.innerHTML=seg+(ps.length?`<div class="pgrid">${ps.map(p=>pCard(g,p)).join('')}</div>`:empty('這隊還沒有球員','按右上「臨時球員」新增，或到名單頁貼上報名表。'))}
+const starBtns=v=>Array.from({length:10},(_,i)=>`<button class="st ${i<v?'on':''}" data-act="star" data-v="${i+1}" aria-label="${i+1}星">★</button>`).join('');
+function pCard(g,p){const r=rec(g.id,p.id)||blankRec();
+  return `<div class="card pc ${r.dnp?'dnp':''}" id="pc-${p.id}"><div class="ph"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<b class="nm">${esc(p.name)}</b>${p.pos?`<span class="muted">${esc(p.pos)}</span>`:''}<button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}" title="列為候選">★</button><span class="sp"></span><span class="avg" id="av-${p.id}">${f1(avgOf(r.s))}</span><label class="dnpl"><input type="checkbox" data-act="dnp" data-p="${p.id}" ${r.dnp?'checked':''}>未上場</label></div>
+  <div class="rows">${CATS.map((c,i)=>`<div class="srow"><span class="cl">${c}</span><div class="stars" data-p="${p.id}" data-c="${i}">${starBtns(r.s[i])}</div><span class="sv">${r.s[i]||'–'}</span></div>`).join('')}</div>
+  <div class="notes"><textarea data-p="${p.id}" data-f="pros" placeholder="優點" rows="2">${esc(r.pros)}</textarea><textarea data-p="${p.id}" data-f="cons" placeholder="缺點／待加強" rows="2">${esc(r.cons)}</textarea><textarea data-p="${p.id}" data-f="note" placeholder="備註" rows="1">${esc(r.note)}</textarea></div></div>`}
+
+/* ---------- 名單 ---------- */
+function vRoster(m){if(!S.groups.includes(V.group))V.group=S.groups[0]||'';
+  setTop('球員名單','',`<button class="btn pri" data-act="teamNew">＋ 新增隊伍</button>`);
+  const tabs=`<div class="seg scroll">${S.groups.map(gp=>`<button class="${gp===V.group?'on':''}" data-act="grp" data-v="${esc(gp)}">${esc(gp)} <small class="muted">${S.teams.filter(t=>t.group===gp).length}隊</small></button>`).join('')}</div>`;
+  const ts=S.teams.filter(t=>t.group===V.group);
+  m.innerHTML=tabs+(ts.length?ts.map(t=>{const ps=playersOf(t.id);const open=V.open[t.id];
+    return `<div class="card team"><div class="th" data-act="tog" data-id="${t.id}"><b>${esc(t.name)}</b><span class="muted small">${ps.length} 人（女 ${ps.filter(p=>p.gender==='F').length}／男 ${ps.filter(p=>p.gender==='M').length}）</span><span class="sp"></span><span>${open?'▾':'▸'}</span></div>
+    ${open?`<div class="plist">${ps.map(p=>`<div class="prow"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<span>${esc(p.name)}</span><span class="muted small">${esc(p.pos||'')}</span>${S.pnotes[p.id]?`<span class="muted small">📝</span>`:''}<span class="sp"></span><button class="icon" data-act="pEdit" data-id="${p.id}">編輯</button></div>`).join('')||'<div class="muted pad">尚無球員</div>'}
+    <div class="row"><button class="btn sm" data-act="pNew" data-id="${t.id}">＋ 球員</button><button class="btn sm" data-act="paste" data-id="${t.id}">📋 貼上名單</button><span class="sp"></span><button class="btn sm" data-act="teamEdit" data-id="${t.id}">隊伍設定</button></div></div>`:''}</div>`}).join(''):empty('這個組別還沒有隊伍','按右上角「新增隊伍」，再用「貼上名單」從報名表複製進來。'))}
+function teamForm(t){const isNew=!t;t=t||{name:'',group:V.group};
+  openModal(`<h2>${isNew?'新增隊伍':'隊伍設定'}</h2><label class="f">隊名<input id="tName" value="${esc(t.name)}"></label>
+  <label class="f">組別<select id="tGroup">${S.groups.map(x=>`<option ${x===t.group?'selected':''}>${esc(x)}</option>`).join('')}</select></label>
+  <div class="row">${isNew?'':`<button class="btn danger" data-act="teamDel" data-id="${t.id}">刪除隊伍</button>`}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="teamSave" data-id="${t.id||''}">儲存</button></div>`)}
+function playerForm(p,teamId){const isNew=!p;p=p||{no:'',name:'',gender:'',pos:'',teamId};
+  const ts=S.teams.filter(t=>t.group===(team(p.teamId)||{}).group);
+  openModal(`<h2>${isNew?'新增球員':'編輯球員'}</h2>
+  <div class="row"><label class="f" style="width:90px;margin:0">背號<input id="pNo" value="${esc(p.no)}" inputmode="numeric"></label><label class="f" style="flex:1;margin:0">姓名<input id="pName" value="${esc(p.name)}"></label></div>
+  <div class="row"><label class="f" style="flex:1;margin:0">性別<select id="pG"><option value="">—</option><option value="F" ${p.gender==='F'?'selected':''}>女</option><option value="M" ${p.gender==='M'?'selected':''}>男</option></select></label><label class="f" style="flex:1;margin:0">位置／年級（選填）<input id="pPos" value="${esc(p.pos)}"></label></div>
+  <label class="f">隊伍<select id="pTeam">${ts.map(t=>`<option value="${t.id}" ${t.id===p.teamId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label>
+  <label class="f">球員備註（長期，例如聯絡方式、學校、觀察重點）<textarea id="pNote" rows="3">${esc(S.pnotes[p.id]||'')}</textarea></label>
+  <div class="row">${isNew?'':`<button class="btn danger" data-act="pDel" data-id="${p.id}">刪除</button>`}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="pSave" data-id="${p.id||''}">儲存</button></div>`)}
+
+/* ---------- 總覽 ---------- */
+function vOverview(m){setTop('球員總覽','',`<button class="btn" data-act="exportSum">匯出 Excel</button>`);
+  const teams=S.teams.filter(t=>!V.ovGroup||t.group===V.ovGroup);if(V.ovTeam&&!teams.find(t=>t.id===V.ovTeam))V.ovTeam='';
+  const f=`<div class="filters"><select id="ovG"><option value="">全部組別</option>${S.groups.map(g=>`<option ${g===V.ovGroup?'selected':''}>${esc(g)}</option>`).join('')}</select>
+  <select id="ovT"><option value="">全部隊伍</option>${teams.map(t=>`<option value="${t.id}" ${t.id===V.ovTeam?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
+  <select id="ovS"><option value="">男女</option><option value="F" ${V.ovGender==='F'?'selected':''}>女</option><option value="M" ${V.ovGender==='M'?'selected':''}>男</option></select>
+  <button class="btn ${V.flagOnly?'pri':''}" data-act="flagOnly">★ 只看候選</button></div>`;
+  let rows=S.players.filter(p=>{const t=team(p.teamId);return t&&(!V.ovGroup||t.group===V.ovGroup)&&(!V.ovTeam||p.teamId===V.ovTeam)&&(!V.ovGender||p.gender===V.ovGender)&&(!V.flagOnly||S.flags[p.id])}).map(p=>({p,t:team(p.teamId),st:stats(p.id)}));
+  const k=V.sort;rows.sort((a,b)=>k==='name'?a.p.name.localeCompare(b.p.name,'zh-Hant'):k==='team'?a.t.name.localeCompare(b.t.name,'zh-Hant')||numKey(a.p.no)-numKey(b.p.no):k==='n'?b.st.n-a.st.n:k==='avg'?b.st.avg-a.st.avg:b.st.cat[+k]-a.st.cat[+k]);
+  const th=(key,txt,cls='')=>`<th class="${cls} ${V.sort===key?'on':''}" data-act="sort" data-v="${key}">${txt}${V.sort===key?' ▾':''}</th>`;
+  const cell=v=>`<td class="${v>=8?'hi':v&&v<=4?'lo':''}">${f1(v)}</td>`;
+  const rated_=rows.filter(r=>r.st.n).length;
+  m.innerHTML=f+`<p class="muted small">共 ${rows.length} 人，已有評分 ${rated_} 人。點欄位標題可排序，點球員看各場明細。綠色 ≥ 8，紅色 ≤ 4。</p>`+(rows.length?`<div class="tw"><table><thead><tr><th>候選</th>${th('team','隊伍','l')}<th>背號</th>${th('name','姓名','l')}<th>性別</th>${th('n','場數')}${CATS.map((c,i)=>th(String(i),c)).join('')}${th('avg','平均')}</tr></thead><tbody>
+  ${rows.map(({p,t,st})=>`<tr data-act="detail" data-id="${p.id}"><td><button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}">★</button></td><td class="l">${esc(t.name)}</td><td>${esc(p.no)}</td><td class="l">${esc(p.name)}${S.pnotes[p.id]?' 📝':''}</td><td>${gSpan(p.gender)}</td><td>${st.n||''}</td>${st.cat.map(cell).join('')}<td><b class="big">${f1(st.avg)}</b></td></tr>`).join('')}</tbody></table></div>`:empty('沒有符合的球員',''));
+  $('#ovG').onchange=e=>{V.ovGroup=e.target.value;render()};$('#ovT').onchange=e=>{V.ovTeam=e.target.value;render()};$('#ovS').onchange=e=>{V.ovGender=e.target.value;render()}}
+function detail(pid){const p=player(pid);if(!p)return;const t=team(p.teamId);const st=stats(pid);
+  openModal(`<div class="ph"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<h2 style="margin:0">${esc(p.name)}</h2><button class="flag ${S.flags[pid]?'on':''}" data-act="flag" data-id="${pid}">★</button><span class="sp"></span><button class="btn sm" data-act="pEdit" data-id="${pid}">編輯</button><button class="btn sm" data-act="close">關閉</button></div>
+  <div class="muted">${esc(t?.group||'')}・${esc(t?.name||'')}${p.pos?'・'+esc(p.pos):''}・評分 ${st.n} 場・平均 <b style="color:var(--pri)">${f1(st.avg)}</b></div>
+  ${S.pnotes[pid]?`<div class="card" style="margin-top:10px;padding:10px"><div class="note"><em>📝 球員備註：</em>${esc(S.pnotes[pid]).replace(/\n/g,'<br>')}</div></div>`:''}
+  <div style="margin:12px 0">${CATS.map((c,i)=>`<div class="bar"><span>${c}</span><div class="bt"><div style="width:${st.cat[i]*10}%"></div></div><b>${f1(st.cat[i])}</b></div>`).join('')}</div>
+  ${st.games.length?st.games.map(({g,r})=>{const opp=g.teamA===p.teamId?sideName(g,1):sideName(g,0);return `<div class="gh"><b>${fmtDate(g.date)} ${esc(g.time||'')}</b> <span class="muted">vs ${opp}</span>${r.dnp?' <span class="badge">未上場</span>':` <b style="color:var(--pri)">${f1(avgOf(r.s))}</b>`}
+    ${r.dnp?'':`<div class="sc">${CATS.map((c,i)=>`<span>${c} <b>${r.s[i]||'–'}</b></span>`).join('')}</div>`}
+    ${r.pros?`<div class="note"><em>優點：</em>${esc(r.pros)}</div>`:''}${r.cons?`<div class="note"><em>缺點：</em>${esc(r.cons)}</div>`:''}${r.note?`<div class="note"><em>備註：</em>${esc(r.note)}</div>`:''}</div>`}).join(''):'<p class="muted">尚無評分紀錄</p>'}`)}
+
+/* ---------- 設定 ---------- */
+function vSettings(m){setTop('設定與備份');
+  const nr=Object.values(S.ratings).reduce((a,G)=>a+Object.values(G).filter(rated).length,0);
+  m.innerHTML=`<div class="set">
+  <div class="card"><h3>匯出（可用 Excel 開啟）</h3><p class="muted small">目前共 ${S.teams.length} 隊、${S.players.length} 位球員、${S.games.length} 場比賽、${nr} 筆評分。</p>
+   <div class="row"><button class="btn pri" data-act="exportSum">球員總表（平均）</button><button class="btn" data-act="exportDetail">每場評分明細</button></div></div>
+  <div class="card"><h3>備份／還原</h3><p class="muted small">資料只存在這台 iPad 裡。建議每天比賽結束後按「下載備份檔」，存到「檔案」App 或 iCloud。換機或誤刪時用「還原」。</p>
+   <div class="row"><button class="btn pri" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button><input type="file" id="rf" accept=".json,application/json" hidden></div></div>
+  <div class="card"><h3>組別</h3>${S.groups.map((g,i)=>`<div class="prow"><span>${esc(g)}</span><span class="muted small">${S.teams.filter(t=>t.group===g).length} 隊</span><span class="sp"></span><button class="icon" data-act="grpRen" data-v="${i}">改名</button><button class="icon" data-act="grpDel" data-v="${i}">刪除</button></div>`).join('')}
+   <div class="row"><button class="btn" data-act="grpAdd">＋ 新增組別</button></div></div>
+  <div class="card"><h3>重設</h3><p class="muted small">${SEED?'「重新載入中正盃資料」會清除目前所有資料（含評分），恢復成 115 學年度中正盃公開一級／二級的名單與 11/28–29 賽程。':'「清除全部資料」會刪掉這台 iPad 上的名單、賽程與評分，請先下載備份。'}</p>
+   <div class="row">${SEED?'<button class="btn danger" data-act="reseed">重新載入中正盃資料</button>':''}<button class="btn danger" data-act="wipe">清除全部資料</button></div></div>
+  <div class="card"><h3>使用說明</h3><ol class="small" style="padding-left:20px;margin:6px 0">
+   <li>在 iPad 用 Safari 開啟本網頁 → 點「分享」→「加入主畫面」，之後從主畫面圖示開啟，像 App 一樣全螢幕、可離線使用。</li>
+   <li>「賽程評分」點一場比賽 → 上方切換兩隊 → 每個能力點 1–10 顆星（再點一次同顆星可取消）。</li>
+   <li>每人可寫優點、缺點、備註；沒上場就勾「未上場」，不列入平均。</li>
+   <li>覺得是選拔人選就按名字旁的 ★，到「球員總覽」可只看候選、排序比較。</li>
+   <li>四強／名次賽的隊伍要等預賽結束，點那場的「編輯」選隊伍。</li></ol></div></div>`;
+  $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.teams))throw 0;
+    if(confirm('用備份檔取代目前所有資料？')){S=Object.assign(blank(),d);save();toast('已還原');render()}}catch(err){alert('檔案格式不正確')}};rd.readAsText(f)}}
+
+/* ---------- 匯出 ---------- */
+const csvC=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csv=rows=>'﻿'+rows.map(r=>r.map(csvC).join(',')).join('\r\n');
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+const stamp=()=>{const d=new Date();return iso(d).replace(/-/g,'')+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')};
+function exportSum(){const rows=[['組別','隊伍','背號','姓名','性別','候選','評分場數',...CATS,'總平均','球員備註','優點彙整','缺點彙整','備註彙整']];
+  S.players.map(p=>({p,t:team(p.teamId),st:stats(p.id)})).filter(x=>x.t).sort((a,b)=>b.st.avg-a.st.avg).forEach(({p,t,st})=>{
+    const j=k=>st.games.filter(x=>x.r[k]).map(x=>`${fmtDate(x.g.date)} ${x.r[k]}`).join('；');
+    rows.push([t.group,t.name,p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',S.flags[p.id]?'★':'',st.n,...st.cat.map(v=>v?v.toFixed(1):''),st.avg?st.avg.toFixed(2):'',S.pnotes[p.id]||'',j('pros'),j('cons'),j('note')])});
+  download(`球員總表-${stamp()}.csv`,csv(rows),'text/csv;charset=utf-8')}
+function exportDetail(){const rows=[['日期','星期','時間','場次','組別','隊伍','對手','背號','姓名','性別','未上場',...CATS,'平均','優點','缺點','備註']];
+  [...S.games].sort(gameSort).forEach(g=>{const G=S.ratings[g.id]||{};Object.entries(G).forEach(([pid,r])=>{const p=player(pid);if(!p||!(rated(r)||r.dnp||r.pros||r.cons||r.note))return;
+    const mine=p.teamId===g.teamA?0:1;const strip=s=>s.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
+    rows.push([g.date,WD[new Date(g.date+'T00:00').getDay()],g.time||'',g.no||'',g.group,strip(sideName(g,mine)),strip(sideName(g,1-mine)),p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',r.dnp?'是':'',...r.s.map(v=>v||''),f1(avgOf(r.s)).replace('–',''),r.pros,r.cons,r.note||''])})});
+  download(`評分明細-${stamp()}.csv`,csv(rows),'text/csv;charset=utf-8')}
+
+/* ---------- 動作 ---------- */
+const A={
+ go:el=>{V.view=el.dataset.v;closeModal();render();scrollTo(0,0)},
+ close:closeModal,
+ rate:el=>{V.game=el.dataset.id;V.side=0;V.view='rate';render();scrollTo(0,0)},
+ side:el=>{V.side=+el.dataset.v;render();scrollTo(0,0)},
+ star:el=>{const box=el.parentElement,pid=box.dataset.p,c=+box.dataset.c,v=+el.dataset.v;const r=rec(V.game,pid,true);r.s[c]=r.s[c]===v?0:v;save();
+   box.querySelectorAll('.st').forEach((b,i)=>b.classList.toggle('on',i<r.s[c]));box.nextElementSibling.textContent=r.s[c]||'–';$('#av-'+pid).textContent=f1(avgOf(r.s))},
+ dnp:el=>{const r=rec(V.game,el.dataset.p,true);r.dnp=el.checked;save();$('#pc-'+el.dataset.p).classList.toggle('dnp',r.dnp)},
+ flag:el=>{const id=el.dataset.id;if(S.flags[id])delete S.flags[id];else S.flags[id]=true;save();document.querySelectorAll(`.flag[data-id="${id}"]`).forEach(b=>b.classList.toggle('on',!!S.flags[id]));toast(S.flags[id]?'已列為候選 ★':'已取消候選')},
+ gameNew:()=>gameForm(),
+ gameEdit:el=>gameForm(S.games.find(g=>g.id===el.dataset.id)),
+ setDate:el=>{$('#fDate').value=nextDow(+el.dataset.v);$('#fDate').dispatchEvent(new Event('input'))},
+ gameSave:el=>{const a=$('#fA').value,b=$('#fB').value;if(a&&a===b)return alert('兩隊不能相同');if(!$('#fDate').value)return alert('請選日期');
+   let g=S.games.find(x=>x.id===el.dataset.id);if(!g){g={id:uid(),labelA:'',labelB:''};S.games.push(g)}
+   Object.assign(g,{date:$('#fDate').value,time:$('#fTime').value,no:$('#fNo').value.trim(),group:$('#fGroup').value,teamA:a,teamB:b,note:$('#fNote').value.trim()});
+   V.group=g.group;save();closeModal();render();toast('已儲存')},
+ gameDel:el=>{if(!confirm('刪除這場比賽與它的所有評分？'))return;S.games=S.games.filter(g=>g.id!==el.dataset.id);delete S.ratings[el.dataset.id];save();closeModal();V.view='games';render()},
+ grp:el=>{V.group=el.dataset.v;render()},
+ tog:el=>{V.open[el.dataset.id]=!V.open[el.dataset.id];render()},
+ teamNew:()=>teamForm(),
+ teamEdit:el=>teamForm(team(el.dataset.id)),
+ teamSave:el=>{const name=$('#tName').value.trim();if(!name)return alert('請輸入隊名');let t=team(el.dataset.id);if(!t){t={id:uid()};S.teams.push(t);V.open[t.id]=true}
+   Object.assign(t,{name,group:$('#tGroup').value});V.group=t.group;save();closeModal();render()},
+ teamDel:el=>{const id=el.dataset.id;if(!confirm('刪除此隊伍與所有球員？（評分紀錄也會一併刪除）'))return;const pids=new Set(S.players.filter(p=>p.teamId===id).map(p=>p.id));
+   S.players=S.players.filter(p=>p.teamId!==id);S.teams=S.teams.filter(t=>t.id!==id);Object.values(S.ratings).forEach(G=>pids.forEach(p=>delete G[p]));
+   S.games.forEach(g=>{if(g.teamA===id)g.teamA='';if(g.teamB===id)g.teamB=''});save();closeModal();render()},
+ pNew:el=>playerForm(null,el.dataset.id),
+ pEdit:el=>playerForm(player(el.dataset.id)),
+ pSave:el=>{const name=$('#pName').value.trim();if(!name)return alert('請輸入姓名');let p=player(el.dataset.id);if(!p){p={id:uid()};S.players.push(p)}
+   Object.assign(p,{no:$('#pNo').value.trim(),name,gender:$('#pG').value,pos:$('#pPos').value.trim(),teamId:$('#pTeam').value});
+   const n=$('#pNote').value.trim();if(n)S.pnotes[p.id]=n;else delete S.pnotes[p.id];save();closeModal();render();toast('已儲存')},
+ pDel:el=>{const id=el.dataset.id;if(!confirm('刪除這位球員與他的評分紀錄？'))return;S.players=S.players.filter(p=>p.id!==id);Object.values(S.ratings).forEach(G=>delete G[id]);delete S.flags[id];delete S.pnotes[id];save();closeModal();render()},
+ paste:el=>openModal(`<h2>貼上名單：${esc(team(el.dataset.id).name)}</h2><p class="muted small">從 Excel／報名表複製，一行一位：<b>背號 姓名 性別</b>（性別可寫 男/女/M/F，可省略）。用空白、逗號或 Tab 分隔都可以。</p>
+   <textarea id="pasteT" rows="10" placeholder="7 王小明 男&#10;12 林小華 女"></textarea><label class="dnpl" style="margin-top:8px"><input type="checkbox" id="pasteR"> 取代這隊原本的名單</label>
+   <div class="row"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="pasteSave" data-id="${el.dataset.id}">加入</button></div>`),
+ pasteSave:el=>{const tid=el.dataset.id;const list=[];$('#pasteT').value.split(/\r?\n/).forEach(line=>{const tk=line.trim().split(/[\t,，、\s]+/).filter(Boolean);if(!tk.length||/姓名|背號/.test(line))return;
+     let no='';if(/^\d+$/.test(tk[0]))no=tk.shift();const name=tk.shift();if(!name)return;let gender='';const gi=tk.findIndex(x=>/^(男|女|M|F|m|f)$/.test(x));if(gi>=0){gender=/^(女|F|f)$/.test(tk[gi])?'F':'M';tk.splice(gi,1)}
+     list.push({id:uid(),teamId:tid,no,name,gender,pos:tk.join(' ')})});
+   if(!list.length)return alert('沒有讀到任何球員');if($('#pasteR').checked)S.players=S.players.filter(p=>p.teamId!==tid);S.players.push(...list);V.open[tid]=true;save();closeModal();render();toast(`已加入 ${list.length} 人`)},
+ sort:el=>{V.sort=el.dataset.v;render()},
+ flagOnly:()=>{V.flagOnly=!V.flagOnly;render()},
+ detail:el=>detail(el.dataset.id),
+ exportSum, exportDetail,
+ backup:()=>download(`球員評比備份-${stamp()}.json`,JSON.stringify(S),'application/json'),
+ restore:()=>$('#rf').click(),
+ grpAdd:()=>{const n=(prompt('新組別名稱')||'').trim();if(!n)return;if(S.groups.includes(n))return alert('已有這個組別');S.groups.push(n);save();render()},
+ grpRen:el=>{const i=+el.dataset.v,o=S.groups[i];const n=(prompt('組別新名稱',o)||'').trim();if(!n||n===o)return;S.groups[i]=n;S.teams.forEach(t=>{if(t.group===o)t.group=n});S.games.forEach(g=>{if(g.group===o)g.group=n});save();render()},
+ grpDel:el=>{const i=+el.dataset.v,o=S.groups[i];if(S.teams.some(t=>t.group===o))return alert('這個組別還有隊伍，請先刪除或移動隊伍');S.groups.splice(i,1);save();render()},
+ reseed:()=>{if(!confirm('會清除目前所有資料（含評分），確定？'))return;S=fromSeed();save();V.view='games';render();toast('已載入中正盃資料')},
+ wipe:()=>{if(!confirm('清除全部資料（名單、賽程、評分）？建議先下載備份。'))return;S=blank();save();render();toast('已清除')}
+};
+document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=A[el.dataset.act];if(f){e.stopPropagation();f(el,e)}});
+let noteT;document.addEventListener('input',e=>{const t=e.target;if(t.matches('textarea[data-f]')&&V.game){rec(V.game,t.dataset.p,true)[t.dataset.f]=t.value;clearTimeout(noteT);noteT=setTimeout(save,300)}});
+window.addEventListener('pagehide',save);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
