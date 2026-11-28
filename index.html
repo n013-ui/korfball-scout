@@ -13,8 +13,8 @@
 <link rel="icon" href="icon-192.png">
 <title>球員評比</title>
 <style>
-:root{--bg:#f3f5f8;--card:#fff;--ink:#1b2430;--mut:#6b7686;--line:#dde3ea;--pri:#1f5fa8;--pri-ink:#fff;--star:#f5a524;--star-off:#d3d9e1;--hi:#e3f3e8;--hi-ink:#1e7a3c;--lo:#fdecea;--lo-ink:#b3261e;--danger:#c0392b;--seg:#e6eaf0;--f:#d6336c;--m:#1c7ed6;--ta:#1c6fd1;--ta-bg:#e6f0fc;--tb:#e8590c;--tb-bg:#fdefe4}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11161d;--card:#1b222c;--ink:#e8edf3;--mut:#93a0b2;--line:#2c3542;--pri:#4b8fe0;--star-off:#3a4452;--hi:#173a24;--hi-ink:#7fd69b;--lo:#45201d;--lo-ink:#ff9a8f;--seg:#262f3b;--f:#f783ac;--m:#74c0fc;--ta:#4d9bf0;--ta-bg:#14243a;--tb:#ff8c3a;--tb-bg:#362113}}
+:root{--bg:#f3f5f8;--card:#fff;--ink:#1b2430;--mut:#6b7686;--line:#dde3ea;--pri:#1f5fa8;--pri-ink:#fff;--star:#f5a524;--star-off:#d3d9e1;--hi:#e3f3e8;--hi-ink:#1e7a3c;--lo:#fdecea;--lo-ink:#b3261e;--danger:#c0392b;--seg:#e6eaf0;--f:#d6336c;--f-bg:#fde4ee;--m:#0b7f8f;--m-bg:#daf2f4;--ta:#1c6fd1;--ta-bg:#e6f0fc;--tb:#e8590c;--tb-bg:#fdefe4}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#11161d;--card:#1b222c;--ink:#e8edf3;--mut:#93a0b2;--line:#2c3542;--pri:#4b8fe0;--star-off:#3a4452;--hi:#173a24;--hi-ink:#7fd69b;--lo:#45201d;--lo-ink:#ff9a8f;--seg:#262f3b;--f:#f783ac;--f-bg:#3d1a2a;--m:#3bc9db;--m-bg:#0f3239;--ta:#4d9bf0;--ta-bg:#14243a;--tb:#ff8c3a;--tb-bg:#362113}}
 body.side0{--tc:var(--ta);--tcbg:var(--ta-bg)}body.side1{--tc:var(--tb);--tcbg:var(--tb-bg)}
 body.rate{background:var(--tcbg);min-height:100vh}
 body.rate #top{border-bottom:4px solid var(--tc)}
@@ -76,7 +76,16 @@ button,input,select,textarea{font-family:inherit}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
 .badge{display:inline-block;background:var(--seg);border-radius:6px;padding:2px 8px;font-size:13px}
 .g{display:inline-block;font-size:12px;font-weight:700;border-radius:5px;padding:0 5px;border:1px solid}
-.g.F{color:var(--f);border-color:var(--f)}.g.M{color:var(--m);border-color:var(--m)}
+.g.F{background:var(--f);border-color:var(--f);color:#fff}.g.M{background:var(--m);border-color:var(--m);color:#fff}
+.pc{overflow:hidden}
+.pc.gF .ph,.pc.gM .ph{margin:-14px -14px 8px;padding:8px 14px}
+.pc.gF .ph{background:var(--f-bg)}.pc.gM .ph{background:var(--m-bg)}
+.pc.gF .nm{color:var(--f)}.pc.gM .nm{color:var(--m)}
+.statg .pc.gF .ph,.statg .pc.gM .ph{margin:-8px -10px 5px;padding:6px 10px}
+.prow.gF .nm2{color:var(--f);font-weight:700}.prow.gM .nm2{color:var(--m);font-weight:700}
+.chip.gF{border-color:var(--f);color:var(--f)}.chip.gM{border-color:var(--m);color:var(--m)}
+.chip.gF.on{background:var(--f);color:#fff}.chip.gM.on{background:var(--m);color:#fff}
+h3.lu.gF{color:var(--f)}h3.lu.gM{color:var(--m)}
 .empty{text-align:center;padding:60px 20px}.empty h2{margin:0 0 8px}
 h3.date{margin:22px 0 10px;font-size:17px}h3.date:first-child{margin-top:4px}
 .glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
@@ -255,8 +264,8 @@ function fbar(g,tid){const lu=lineup(g.id,tid),n=playersOf(tid).length,scope=V.p
   <div class="seg mini g3">${[['','男女'],['F','女'],['M','男']].map(([v,t])=>`<button class="${V.pg===v?'on':''}" data-act="pg" data-v="${v}">${t}</button>`).join('')}</div><button class="btn" data-act="lineup">✎ 場上球員</button></div>`}
 function lineupForm(){const g=S.games.find(x=>x.id===V.game);const tid=V.side?g.teamB:g.teamA;const lu=new Set(lineup(g.id,tid));const ps=playersOf(tid);
   const prev=[...S.games].sort(gameSort).reverse().find(x=>x.id!==g.id&&lineup(x.id,tid).length);
-  const chips=list=>list.map(p=>`<button class="chip ${lu.has(p.id)?'on':''}" data-act="luTog" data-id="${p.id}"><b>${esc(p.no)}</b> ${esc(p.name)}</button>`).join('')||'<span class="muted small">（無）</span>';
-  const sec=(gd,t)=>`<h3 class="lu">${t} <span class="luc" data-g="${gd}"></span></h3><div class="chips">${chips(ps.filter(p=>(p.gender||'')===gd))}</div>`;
+  const chips=list=>list.map(p=>`<button class="chip g${p.gender||''} ${lu.has(p.id)?'on':''}" data-act="luTog" data-id="${p.id}"><b>${esc(p.no)}</b> ${esc(p.name)}</button>`).join('')||'<span class="muted small">（無）</span>';
+  const sec=(gd,t)=>`<h3 class="lu g${gd}">${t}<span class="luc" data-g="${gd}"></span></h3><div class="chips">${chips(ps.filter(p=>(p.gender||'')===gd))}</div>`;
   openModal(`<h2>場上球員：${esc(team(tid)?.name||'')}</h2><p class="muted small">點選目前在場上的球員（合球通常女 4、男 4）。換人時再進來點一下即可，改完自動存檔。</p>
   ${sec('F','女')}${sec('M','男')}${ps.some(p=>!p.gender)?sec('','未填性別'):''}
   <div class="row">${prev?`<button class="btn" data-act="luPrev" data-id="${prev.id}">沿用上一場（${fmtDate(prev.date)} ${esc(prev.time||'')}）</button>`:''}<button class="btn" data-act="luClear">全部清除</button><span class="sp"></span><button class="btn pri" data-act="luDone">完成</button></div>`);luCount()}
@@ -265,7 +274,7 @@ function luCount(){const g=S.games.find(x=>x.id===V.game);const tid=V.side?g.tea
 function setLineup(ids){const g=S.games.find(x=>x.id===V.game);const tid=V.side?g.teamB:g.teamA;(S.lineups[g.id]??={})[tid]=ids;save()}
 const starBtns=v=>Array.from({length:10},(_,i)=>`<button class="st ${i<v?'on':''}" data-act="star" data-v="${i+1}" aria-label="${i+1}星">★</button>`).join('');
 function pCard(g,p){const r=rec(g.id,p.id)||blankRec();const on=lineup(g.id,p.teamId).includes(p.id);
-  return `<div class="card pc ${r.dnp?'dnp':''} ${V._showCourtBtn&&!on?'off':''}" id="pc-${p.id}"><div class="ph"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<b class="nm">${esc(p.name)}</b>${V._showCourtBtn?`<button class="ctog ${on?'on':''}" data-act="court" data-id="${p.id}">${on?'🏃 場上':'＋ 上場'}</button>`:''}${p.pos?`<span class="muted">${esc(p.pos)}</span>`:''}<button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}" title="列為候選">★</button><span class="sp"></span><span class="avg" id="av-${p.id}">${f1(avgOf(r.s))}</span><label class="dnpl"><input type="checkbox" data-act="dnp" data-p="${p.id}" ${r.dnp?'checked':''}>未上場</label></div>
+  return `<div class="card pc g${p.gender||''} ${r.dnp?'dnp':''} ${V._showCourtBtn&&!on?'off':''}" id="pc-${p.id}"><div class="ph"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<b class="nm">${esc(p.name)}</b>${V._showCourtBtn?`<button class="ctog ${on?'on':''}" data-act="court" data-id="${p.id}">${on?'🏃 場上':'＋ 上場'}</button>`:''}${p.pos?`<span class="muted">${esc(p.pos)}</span>`:''}<button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}" title="列為候選">★</button><span class="sp"></span><span class="avg" id="av-${p.id}">${f1(avgOf(r.s))}</span><label class="dnpl"><input type="checkbox" data-act="dnp" data-p="${p.id}" ${r.dnp?'checked':''}>未上場</label></div>
   ${V.mode==='stat'?statBody(r,p.id):`<div class="rows">${CATS.map((c,i)=>`<div class="srow"><span class="cl">${c}</span><div class="stars" data-p="${p.id}" data-c="${i}">${starBtns(r.s[i])}</div><span class="sv">${r.s[i]||'–'}</span></div>`).join('')}</div>
   <div class="notes"><textarea data-p="${p.id}" data-f="pros" placeholder="優點" rows="2">${esc(r.pros)}</textarea><textarea data-p="${p.id}" data-f="cons" placeholder="缺點／待加強" rows="2">${esc(r.cons)}</textarea><textarea data-p="${p.id}" data-f="note" placeholder="備註" rows="1">${esc(r.note)}</textarea></div>`}</div>`}
 const sBtn=(pid,k,lab,v,cls,c,row)=>`<button class="sb ${cls}" style="grid-column:${c};grid-row:${row}" data-act="stat" data-p="${pid}" data-k="${k}"><small>${lab}</small><b>${v}</b></button>`;
@@ -282,7 +291,7 @@ function vRoster(m){if(!S.groups.includes(V.group))V.group=S.groups[0]||'';
   const ts=S.teams.filter(t=>t.group===V.group);
   m.innerHTML=tabs+(ts.length?ts.map(t=>{const ps=playersOf(t.id);const open=V.open[t.id];
     return `<div class="card team"><div class="th" data-act="tog" data-id="${t.id}"><b>${esc(t.name)}</b><span class="muted small">${ps.length} 人（女 ${ps.filter(p=>p.gender==='F').length}／男 ${ps.filter(p=>p.gender==='M').length}）</span><span class="sp"></span><span>${open?'▾':'▸'}</span></div>
-    ${open?`<div class="plist">${ps.map(p=>`<div class="prow"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<span>${esc(p.name)}</span><span class="muted small">${esc(p.pos||'')}</span>${S.pnotes[p.id]?`<span class="muted small">📝</span>`:''}<span class="sp"></span><button class="icon" data-act="pEdit" data-id="${p.id}">編輯</button></div>`).join('')||'<div class="muted pad">尚無球員</div>'}
+    ${open?`<div class="plist">${ps.map(p=>`<div class="prow g${p.gender||''}"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<span class="nm2">${esc(p.name)}</span><span class="muted small">${esc(p.pos||'')}</span>${S.pnotes[p.id]?`<span class="muted small">📝</span>`:''}<span class="sp"></span><button class="icon" data-act="pEdit" data-id="${p.id}">編輯</button></div>`).join('')||'<div class="muted pad">尚無球員</div>'}
     <div class="row"><button class="btn sm" data-act="pNew" data-id="${t.id}">＋ 球員</button><button class="btn sm" data-act="paste" data-id="${t.id}">📋 貼上名單</button><span class="sp"></span><button class="btn sm" data-act="teamEdit" data-id="${t.id}">隊伍設定</button></div></div>`:''}</div>`}).join(''):empty('這個組別還沒有隊伍','按右上角「新增隊伍」，再用「貼上名單」從報名表複製進來。'))}
 function teamForm(t){const isNew=!t;t=t||{name:'',group:V.group};
   openModal(`<h2>${isNew?'新增隊伍':'隊伍設定'}</h2><label class="f">隊名<input id="tName" value="${esc(t.name)}"></label>
