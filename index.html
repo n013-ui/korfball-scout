@@ -167,6 +167,10 @@ td b.big{font-size:17px;color:var(--pri)}
 .court-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden}
 #court{width:100%;height:auto;display:block;touch-action:none;-webkit-user-select:none;user-select:none;max-height:calc(100vh - 250px)}
 #court [data-tok]{cursor:grab}
+.bpal{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.bp{display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 12px 6px 8px;min-height:40px;font-size:15px;cursor:pointer}
+.bp i{width:20px;height:20px;border-radius:50%;border:3px solid;display:inline-block}
+.bp.on{border-color:var(--pri);background:var(--pri);color:#fff}
 .btn.pick{width:100%;margin-top:6px}
 .set .card{margin-bottom:14px}.set h3{margin:0 0 4px}
 @media (max-width:520px){.notes{grid-template-columns:1fr}.cl{width:60px;font-size:13px}}
@@ -409,41 +413,68 @@ function detail(pid){const p=player(pid);if(!p)return;const t=team(p.teamId);con
 
 /* ---------- 戰術板 ---------- */
 const BCOL=['#222','#e03131','#1971c2','#f59f00'];
-const BTOOLS=[['move','✋ 移動'],['pen','✏️ 畫線'],['arrow','➜ 跑位'],['dash','⇢ 傳球'],['label','✎ 改號碼']];
-const BTOK=(()=>{const A=[[250,45,'F'],[250,155,'M'],[378,28,'F'],[378,172,'M'],[118,64,'F'],[118,136,'M'],[42,60,'F'],[42,140,'M']],
-  Bt=[[282,64,'F'],[282,136,'M'],[358,60,'F'],[358,140,'M'],[150,45,'F'],[150,155,'M'],[22,28,'F'],[22,172,'M']];
-  return [...A.map(([x,y,g],i)=>({id:'a'+i,team:0,g,x,y,lab:String(i+1)})),...Bt.map(([x,y,g],i)=>({id:'b'+i,team:1,g,x,y,lab:String(i+1)})),{id:'ball',x:200,y:100}]})();
-function boardDefault(){const pos={},lab={};BTOK.forEach(t=>{pos[t.id]=[t.x,t.y];if(t.lab)lab[t.id]=t.lab});return{pos,lab,lines:[],name:''}}
+const BTOOLS=[['move','✋ 移動'],['pen','✏️ 畫線'],['arrow','➜ 跑位'],['dash','⇢ 傳球'],['label','✎ 改號碼'],['erase','🧽 橡皮擦']];
+const BPAL=[['0F','藍・女'],['0M','藍・男'],['1F','橘・女'],['1M','橘・男'],['ball','球']];
+const TCOL=['#1c6fd1','#e8590c'],GCOL={F:'#f06595',M:'#22b8cf'};
+const PRESET=[[[250,45],[250,155],[378,28],[378,172],[118,64],[118,136],[42,60],[42,140]],[[282,64],[282,136],[358,60],[358,140],[150,45],[150,155],[22,28],[22,172]]];
+function boardDefault(){return{toks:[],lines:[],name:''}}
+function presetToks(){const t=[];PRESET.forEach((arr,team)=>arr.forEach(([x,y],i)=>t.push({id:uid(),team,g:i%2?'M':'F',x,y,lab:String(i+1)})));t.push({id:uid(),team:'ball',x:200,y:100});return t}
+function normBoard(B){if(!B)return boardDefault();if(!B.toks){const t=[];if(B.pos)Object.entries(B.pos).forEach(([id,[x,y]])=>{if(id==='ball')t.push({id:uid(),team:'ball',x,y});else{const i=+id.slice(1);t.push({id:uid(),team:id[0]==='a'?0:1,g:i%2?'M':'F',x,y,lab:(B.lab||{})[id]??String(i+1)})}});B.toks=t;delete B.pos;delete B.lab}if(!B.lines)B.lines=[];return B}
 const lineAttr=l=>`d="M${l.pts.map(p=>p.join(' ')).join(' L')}" stroke="${BCOL[l.c]}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"${l.t==='dash'?' stroke-dasharray="6 5"':''}${l.t!=='pen'?` marker-end="url(#ah${l.c})"`:''}`;
+function tokSvg(t){return t.team==='ball'?`<g data-tok="${t.id}" transform="translate(${t.x} ${t.y})"><circle r="10" fill="transparent"/><circle r="5.5" fill="#ffd43b" stroke="#333" stroke-width="1.5"/><path d="M-5.5 0 H5.5 M0 -5.5 V5.5" stroke="#333" stroke-width=".8"/></g>`
+  :`<g data-tok="${t.id}" transform="translate(${t.x} ${t.y})"><circle r="10" fill="${TCOL[t.team]}" stroke="${GCOL[t.g]||'#fff'}" stroke-width="3.2"/><text y="3.6" text-anchor="middle" font-size="${(t.lab||'').length>2?7:10}" font-weight="700" fill="#fff" pointer-events="none">${esc(t.lab||'')}</text></g>`}
 function courtSvg(B){
-  const posts=[66.7,333.3].map(px=>{const sp=px<200?px+25:px-25;return `<circle cx="${sp}" cy="100" r="25" fill="none" stroke="#fff" stroke-width="1.5" stroke-dasharray="4 3"/><circle cx="${sp}" cy="100" r="1.8" fill="#fff"/><circle cx="${px}" cy="100" r="2.2" fill="#555"/><circle cx="${px}" cy="100" r="5.5" fill="none" stroke="#f59f00" stroke-width="2.2"/>`}).join('');
-  const toks=BTOK.map(t=>{const [x,y]=B.pos[t.id]||[t.x,t.y];
-    return t.id==='ball'?`<g data-tok="ball" transform="translate(${x} ${y})"><circle r="9" fill="transparent"/><circle r="5.5" fill="#ffd43b" stroke="#333" stroke-width="1.5"/></g>`
-      :`<g data-tok="${t.id}" transform="translate(${x} ${y})"><circle r="10" fill="${t.team?'#e8590c':'#1c6fd1'}" stroke="${t.g==='F'?'#f06595':'#22b8cf'}" stroke-width="3.2"/><text y="3.6" text-anchor="middle" font-size="${(B.lab[t.id]||'').length>2?7:10}" font-weight="700" fill="#fff" pointer-events="none">${esc(B.lab[t.id]??'')}</text></g>`}).join('');
-  return `<svg id="court" viewBox="-12 -12 424 224" xmlns="http://www.w3.org/2000/svg"><defs>${BCOL.map((c,i)=>`<marker id="ah${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>
-  <rect x="-12" y="-12" width="424" height="224" fill="#b9d9b1"/><rect x="0" y="0" width="400" height="200" fill="#cfe8c9" stroke="#fff" stroke-width="2"/><line x1="200" y1="0" x2="200" y2="200" stroke="#fff" stroke-width="2"/><circle cx="200" cy="100" r="2" fill="#fff"/>${posts}
-  <g id="lines">${B.lines.map(l=>`<path ${lineAttr(l)}/>`).join('')}</g>${toks}</svg>`}
-function vBoard(m){const B=S.board||(S.board=boardDefault());
+  /* IKF 規則（10 單位＝1 公尺）：場地 40×20 m；籃柱距端線 6.67 m、置中；罰球點在柱前 2.5 m；
+     罰球區＝以籃柱、罰球點為圓心，半徑 2.5 m 的兩個重疊圓 */
+  const W='#fff',zone=(px,dir)=>{const sp=px+dir*25,mx=px+dir*12.5,sw=dir>0?0:1;
+    return `<g opacity=".16"><circle cx="${px}" cy="100" r="25" fill="${W}"/><circle cx="${sp}" cy="100" r="25" fill="${W}"/></g>
+    <circle cx="${px}" cy="100" r="25" fill="none" stroke="${W}" stroke-width=".9" stroke-dasharray="2.5 2.5" opacity=".8"/>
+    <circle cx="${sp}" cy="100" r="25" fill="none" stroke="${W}" stroke-width=".9" stroke-dasharray="2.5 2.5" opacity=".8"/>
+    <path d="M${mx} 78.35 A25 25 0 1 ${sw} ${mx} 121.65 A25 25 0 1 ${sw} ${mx} 78.35 Z" fill="none" stroke="${W}" stroke-width="1.5"/>
+    <line x1="${sp}" y1="96" x2="${sp}" y2="104" stroke="${W}" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="${px}" cy="100" r="3.4" fill="none" stroke="#ffd43b" stroke-width="1.6"/><circle cx="${px}" cy="100" r="1.3" fill="#2b2b2b"/>`};
+  const dim=(x1,y1,x2,y2,t,tx,ty,rot)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#d8efe0" stroke-width=".7" marker-start="url(#dm)" marker-end="url(#dm)"/><text x="${tx}" y="${ty}" font-size="6.5" fill="#d8efe0" text-anchor="middle"${rot?` transform="rotate(-90 ${tx} ${ty})"`:''}>${t}</text>`;
+  return `<svg id="court" viewBox="-16 -18 432 236" xmlns="http://www.w3.org/2000/svg"><defs>${BCOL.map((c,i)=>`<marker id="ah${i}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}
+  <marker id="dm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,1 L10,5 L0,9 z" fill="#d8efe0"/></marker>
+  <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#43a06a"/><stop offset="1" stop-color="#338257"/></linearGradient>
+  <pattern id="st" width="50" height="200" patternUnits="userSpaceOnUse"><rect width="25" height="200" fill="#fff" opacity=".035"/></pattern></defs>
+  <rect x="-16" y="-18" width="432" height="236" rx="6" fill="#24603e"/>
+  <rect x="0" y="0" width="400" height="200" fill="url(#fl)"/><rect x="0" y="0" width="400" height="200" fill="url(#st)"/>
+  <rect x="0" y="0" width="400" height="200" fill="none" stroke="#fff" stroke-width="2"/>
+  <line x1="200" y1="0" x2="200" y2="200" stroke="#fff" stroke-width="2"/>
+  ${zone(66.7,1)}${zone(333.3,-1)}
+  ${dim(0,-8,66.7,-8,'6.67 m',33,-10.5)}${dim(66.7,-8,91.7,-8,'2.5 m',79,-10.5)}${dim(0,210,400,210,'40 m',200,216)}${dim(408,0,408,200,'20 m',413,100,1)}
+  <g id="lines">${B.lines.map(l=>`<path ${lineAttr(l)}/>`).join('')}</g><g id="toks">${B.toks.map(tokSvg).join('')}</g></svg>`}
+function vBoard(m){const B=S.board=normBoard(S.board);
   setTop('戰術板','',`<button class="btn" data-act="bOpen">📂 開啟</button><button class="btn pri" data-act="bSave">💾 儲存</button>`);
   m.innerHTML=`<div class="btool"><div class="seg mini">${BTOOLS.map(([v,t])=>`<button class="${V.bt===v?'on':''}" data-act="bTool" data-v="${v}">${t}</button>`).join('')}</div>
-  <div class="bcols">${BCOL.map((c,i)=>`<button class="bc ${V.bc===i?'on':''}" style="background:${c}" data-act="bCol" data-v="${i}" aria-label="顏色${i+1}"></button>`).join('')}</div></div>
+  <div class="bcols">${BCOL.map((c,i)=>`<button class="bc ${V.bc===i?'on':''}" style="background:${c}" data-act="bCol" data-v="${i}" aria-label="線條顏色${i+1}"></button>`).join('')}</div></div>
+  <div class="bpal"><span class="muted small">點一下再點球場放置：</span>${BPAL.map(([v,t])=>{const ball=v==='ball';return `<button class="bp ${V.bt==='place'&&V.bp===v?'on':''}" data-act="bPlace" data-v="${v}"><i style="${ball?'background:#ffd43b;border-color:#333':`background:${TCOL[+v[0]]};border-color:${GCOL[v[1]]}`}"></i>${t}</button>`}).join('')}</div>
   <div class="court-wrap">${courtSvg(B)}</div>
-  <div class="row"><button class="btn" data-act="bUndo">↶ 復原線條</button><button class="btn" data-act="bClear">🗑 清除線條</button><button class="btn" data-act="bReset">⟲ 球員回原位</button><button class="btn" data-act="bNew">＋ 新戰術</button><span class="sp"></span><span class="muted">${B.name?'目前：<b>'+esc(B.name)+'</b>':'（尚未儲存）'}</span></div>
-  <p class="muted small">藍隊／橘隊；外圈<b style="color:#f06595">粉紅＝女</b>、<b style="color:#15aabf">青綠＝男</b>。「✋ 移動」拖曳球員和球；「➜ 跑位」畫實線箭頭；「⇢ 傳球」畫虛線箭頭；「✎ 改號碼」點球員改成背號或名字。畫面會自動存檔，iPad 橫放場地更大。</p>`;
+  <div class="row"><button class="btn" data-act="bUndo">↶ 復原線條</button><button class="btn" data-act="bClear">清除線條</button><button class="btn" data-act="bClearTok">清除球員</button><button class="btn" data-act="bPreset">👥 放入 8 對 8 站位</button><button class="btn" data-act="bNew">＋ 新戰術</button><span class="sp"></span><span class="muted">${B.name?'目前：<b>'+esc(B.name)+'</b>':'（尚未儲存）'}</span></div>
+  <p class="muted small">先在上方點「藍・女」等按鈕，再點球場就會放上球員（號碼自動編）；可以連續放。「✋ 移動」拖曳球員和球；「➜ 跑位」實線箭頭；「⇢ 傳球」虛線箭頭；「✎ 改號碼」點球員改背號或名字；「🧽 橡皮擦」手指劃過的線條、球員、球都會擦掉。外圈<b style="color:#f06595">粉紅＝女</b>、<b style="color:#22b8cf">青綠＝男</b>。畫面自動存檔，iPad 橫放場地更大。</p>`;
   bindBoard()}
 function bindBoard(){const svg=$('#court');let drag=null,cur=null,el=null;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [+Math.max(-10,Math.min(410,q.x)).toFixed(1),+Math.max(-10,Math.min(210,q.y)).toFixed(1)]};
-  svg.addEventListener('pointerdown',e=>{const B=S.board;const tok=e.target.closest('[data-tok]');e.preventDefault();
-    if(V.bt==='label'){if(!tok||tok.dataset.tok==='ball')return;const id=tok.dataset.tok;const n=prompt('輸入背號或名字（最多4字）',B.lab[id]||'');if(n!==null){B.lab[id]=n.trim().slice(0,4);save();render()}return}
-    if(V.bt==='move'){if(!tok)return;drag={id:tok.dataset.tok,el:tok};svg.appendChild(tok);svg.setPointerCapture(e.pointerId);return}
+  const tokOf=e=>{const g=e.target.closest('[data-tok]');return g?{g,t:S.board.toks.find(x=>x.id===g.dataset.tok)}:null};
+  const segD=(p,a,b)=>{const dx=b[0]-a[0],dy=b[1]-a[1],L=dx*dx+dy*dy;let t=L?((p[0]-a[0])*dx+(p[1]-a[1])*dy)/L:0;t=Math.max(0,Math.min(1,t));return Math.hypot(p[0]-a[0]-t*dx,p[1]-a[1]-t*dy)};
+  let erasing=null;const eraseAt=p0=>{const prev=erasing&&erasing.p||p0;erasing={p:p0};const k=Math.max(1,Math.ceil(Math.hypot(p0[0]-prev[0],p0[1]-prev[1])/4)),ps=[];for(let i=0;i<=k;i++)ps.push([prev[0]+(p0[0]-prev[0])*i/k,prev[1]+(p0[1]-prev[1])*i/k]);const B=S.board;const nt=B.toks.filter(t=>ps.every(p=>Math.hypot(t.x-p[0],t.y-p[1])>11));const nl=B.lines.filter(l=>!ps.some(p=>l.pts.some((q,i)=>segD(p,i?l.pts[i-1]:q,q)<7)));
+    if(nt.length===B.toks.length&&nl.length===B.lines.length)return;B.toks=nt;B.lines=nl;save();svg.querySelector('#toks').innerHTML=nt.map(tokSvg).join('');svg.querySelector('#lines').innerHTML=nl.map(l=>`<path ${lineAttr(l)}/>`).join('')};
+  svg.addEventListener('pointerdown',e=>{const B=S.board;const hit=tokOf(e);e.preventDefault();
+    if(V.bt==='erase'||V.bt==='del'){erasing=null;svg.setPointerCapture(e.pointerId);eraseAt(pt(e));return}
+    if(V.bt==='label'){if(!hit||hit.t.team==='ball')return;const n=prompt('輸入背號或名字（最多4字）',hit.t.lab||'');if(n!==null){hit.t.lab=n.trim().slice(0,4);save();render()}return}
+    if(V.bt==='place'&&!hit){const [x,y]=pt(e);const ball=V.bp==='ball';const team=ball?'ball':+V.bp[0];
+      const t=ball?{id:uid(),team,x,y}:{id:uid(),team,g:V.bp[1],x,y,lab:(()=>{const u=new Set(B.toks.filter(z=>z.team===team).map(z=>z.lab));let n=1;while(u.has(String(n)))n++;return String(n)})()};
+      B.toks.push(t);save();svg.querySelector('#toks').insertAdjacentHTML('beforeend',tokSvg(t));return}
+    if(V.bt==='move'||V.bt==='place'){if(!hit)return;drag=hit;svg.querySelector('#toks').appendChild(hit.g);svg.setPointerCapture(e.pointerId);return}
     cur={t:V.bt,c:V.bc,pts:[pt(e)]};el=document.createElementNS('http://www.w3.org/2000/svg','path');svg.querySelector('#lines').appendChild(el);svg.setPointerCapture(e.pointerId)});
-  svg.addEventListener('pointermove',e=>{if(drag){const p=pt(e);S.board.pos[drag.id]=p;drag.el.setAttribute('transform',`translate(${p[0]} ${p[1]})`)}
+  svg.addEventListener('pointermove',e=>{if(erasing){eraseAt(pt(e));return}if(drag){const [x,y]=pt(e);drag.t.x=x;drag.t.y=y;drag.g.setAttribute('transform',`translate(${x} ${y})`)}
     else if(cur){const p=pt(e);if(cur.t==='pen'){const l=cur.pts[cur.pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.5)return;cur.pts.push(p)}else cur.pts[1]=p;
       const tmp=document.createElementNS('http://www.w3.org/2000/svg','g');tmp.innerHTML=`<path ${lineAttr(cur)}/>`;const np=tmp.firstChild;el.replaceWith(np);el=np}});
-  const end=()=>{if(drag){drag=null;save()}
+  const end=()=>{erasing=null;if(drag){drag=null;save()}
     if(cur){const a=cur.pts[0],b=cur.pts[cur.pts.length-1];if(cur.pts.length>1&&Math.hypot(b[0]-a[0],b[1]-a[1])>=4){S.board.lines.push(cur);save()}else if(el)el.remove();cur=null;el=null}};
   svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end)}
-function playsForm(){openModal(`<h2>📂 已儲存的戰術</h2>${S.plays.length?S.plays.map((p,i)=>`<div class="prow"><b>${esc(p.name)}</b><span class="muted small">${p.board.lines.length} 條線</span><span class="sp"></span><button class="btn sm pri" data-act="bLoad" data-v="${i}">開啟</button><button class="icon" data-act="bDel" data-v="${i}">刪除</button></div>`).join(''):'<p class="muted">還沒有儲存的戰術。畫好之後按右上「💾 儲存」。</p>'}
+function playsForm(){openModal(`<h2>📂 已儲存的戰術</h2>${S.plays.length?S.plays.map((p,i)=>`<div class="prow"><b>${esc(p.name)}</b><span class="muted small">${(normBoard(p.board).toks||[]).length} 人・${p.board.lines.length} 條線</span><span class="sp"></span><button class="btn sm pri" data-act="bLoad" data-v="${i}">開啟</button><button class="icon" data-act="bDel" data-v="${i}">刪除</button></div>`).join(''):'<p class="muted">還沒有儲存的戰術。畫好之後按右上「💾 儲存」。</p>'}
   <div class="row"><span class="sp"></span><button class="btn" data-act="close">關閉</button></div>`)}
 
 /* ---------- 設定 ---------- */
@@ -500,15 +531,17 @@ function exportDetail(){const rows=[['日期','星期','時間','場次','組別
 const A={
  go:el=>{V.view=el.dataset.v;closeModal();render();scrollTo(0,0)},
  bTool:el=>{V.bt=el.dataset.v;render()},
- bCol:el=>{V.bc=+el.dataset.v;if(V.bt==='move'||V.bt==='label')V.bt='arrow';render()},
+ bCol:el=>{V.bc=+el.dataset.v;if(!['pen','arrow','dash'].includes(V.bt))V.bt='arrow';render()},
  bUndo:()=>{if(!S.board.lines.length)return toast('沒有線條');S.board.lines.pop();save();render()},
  bClear:()=>{if(!S.board.lines.length)return;if(!confirm('清除所有線條？'))return;S.board.lines=[];save();render()},
- bReset:()=>{const d=boardDefault();S.board.pos=d.pos;save();render()},
- bNew:()=>{if(!confirm('開新的空白戰術？（目前畫面若沒儲存會不見）'))return;S.board=boardDefault();save();render()},
+ bPlace:el=>{V.bt='place';V.bp=el.dataset.v;render()},
+ bClearTok:()=>{if(!S.board.toks.length)return;if(!confirm('移除場上所有球員和球？'))return;S.board.toks=[];save();render()},
+ bPreset:()=>{if(S.board.toks.length&&!confirm('放入 8 對 8 站位？（會取代目前場上的球員）'))return;S.board.toks=presetToks();V.bt='move';save();render()},
+ bNew:()=>{if((S.board.toks.length||S.board.lines.length)&&!confirm('開新的空白戰術？（目前畫面若沒儲存會不見）'))return;S.board=boardDefault();save();render()},
  bSave:()=>{const n=(prompt('戰術名稱',S.board.name||'')||'').trim();if(!n)return;S.board.name=n;const snap=JSON.parse(JSON.stringify(S.board));const i=S.plays.findIndex(p=>p.name===n);
    if(i>=0){if(!confirm(`已經有「${n}」，要覆蓋嗎？`))return;S.plays[i].board=snap}else S.plays.push({id:uid(),name:n,board:snap});save();render();toast('已儲存：'+n)},
  bOpen:()=>playsForm(),
- bLoad:el=>{const p=S.plays[+el.dataset.v];S.board=JSON.parse(JSON.stringify(p.board));save();closeModal();render();toast('已開啟：'+p.name)},
+ bLoad:el=>{const p=S.plays[+el.dataset.v];S.board=normBoard(JSON.parse(JSON.stringify(p.board)));save();closeModal();render();toast('已開啟：'+p.name)},
  bDel:el=>{const p=S.plays[+el.dataset.v];if(!confirm(`刪除戰術「${p.name}」？`))return;S.plays.splice(+el.dataset.v,1);save();playsForm()},
  close:closeModal,
  rate:el=>{V.game=el.dataset.id;V.side=0;V.qp=V.qa=null;V.view='rate';render();scrollTo(0,0)},
