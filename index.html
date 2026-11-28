@@ -38,6 +38,8 @@ td small{color:var(--mut);font-size:12px}
 body.quick{background:var(--bg)}body.quick #top{border-bottom-color:var(--line)}body.quick .stk{background:var(--bg)}
 body.quick .seg.mini button.on{background:var(--pri)}
 .qrow{display:flex;gap:8px;align-items:stretch;margin-bottom:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px}
+.qrow.tw{border-left:8px solid var(--star)}.qrow.tw .qteam{color:var(--star)}
+.qp.qs0{border-top:7px solid var(--ta)}.qp.qs1{border-top:7px solid var(--tb)}.qrow.tw .qp.on{background:var(--star);border-color:var(--star);color:#fff}
 .qrow.t0{border-left:8px solid var(--ta)}.qrow.t1{border-left:8px solid var(--tb)}
 .qteam{width:92px;flex:none;border:0;background:none;font-weight:700;font-size:15px;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:4px;cursor:pointer;padding:0 4px}
 .qrow.t0 .qteam{color:var(--ta)}.qrow.t1 .qteam{color:var(--tb)}.qteam small{font-weight:400;color:var(--mut);font-size:13px}
@@ -193,7 +195,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-function blank(){return{groups:['公開一級','公開二級','社會組'],teams:[],players:[],games:[],ratings:{},flags:{},pnotes:{},lineups:{},log:{}}}
+function blank(){return{groups:['公開一級','公開二級','社會組'],teams:[],players:[],games:[],ratings:{},flags:{},pnotes:{},lineups:{},log:{},watch:[]}}
 function fromSeed(){const s=blank();if(!SEED)return s;const byName={};
   SEED.teams.forEach(t=>{const id=uid();byName[t.name]=id;s.teams.push({id,name:t.name,group:t.group});
     t.players.forEach(([no,name,g])=>s.players.push({id:uid(),teamId:id,no,name,gender:g,pos:''}))});
@@ -274,28 +276,31 @@ function vRate(m){const g=S.games.find(x=>x.id===V.game);if(!g){V.view='games';r
   ${tid?fbar(g,tid):''}</div>`;
   const other=1-V.side,sw=`<button class="switch t${other}" data-act="side" data-v="${other}">這隊${st?'記錄':'評'}完了，換${st?'記錄':'評'} ${sideName(g,other)} →</button>`;
   if(!tid){m.innerHTML=seg+empty('這一邊的隊伍還沒決定','（例如四強賽）等對戰確定後，按下方設定隊伍。',`<button class="btn pri" data-act="gameEdit" data-id="${g.id}">設定隊伍</button>`);return}
-  const all=playersOf(tid),lu=lineup(g.id,tid),court=V.pf==='court'&&lu.length;
-  const ps=all.filter(p=>(!court||lu.includes(p.id))&&(!V.pg||p.gender===V.pg));
+  const all=playersOf(tid),lu=lineup(g.id,tid),court=V.pf==='court'&&lu.length,watch=V.pf==='watch';
+  const ps=all.filter(p=>(!court||lu.includes(p.id))&&(!watch||S.watch.includes(p.id))&&(!V.pg||p.gender===V.pg));
   if(!court&&lu.length)ps.sort((a,b)=>(lu.includes(b.id)?1:0)-(lu.includes(a.id)?1:0));
   V._showCourtBtn=!court;
   const hint=V.pf==='court'&&!lu.length&&all.length?`<div class="card hint">還沒設定場上球員，目前顯示全隊。<button class="btn pri" data-act="lineup">✎ 勾選場上球員</button></div>`:'';
   m.innerHTML=seg+hint+(all.length?(ps.length?`<div class="pgrid ${st?'statg':''}">${ps.map(p=>pCard(g,p)).join('')}</div>`:empty('沒有符合的球員','換一個篩選條件，或按「✎ 場上球員」重新勾選。')):empty('這隊還沒有球員','按右上「臨時球員」新增，或到名單頁貼上報名表。'))+sw;
   $('#teamSeg').style.top=$('#top').offsetHeight+'px'}
 function modeBar(){const md=V.mode;
-  return `<div class="modes"><div class="seg mini">${[['quick','⚡ 快速記錄'],['stat','📊 數據表'],['rate','⭐ 評分／評語']].map(([v,t])=>`<button class="${md===v?'on':''}" data-act="mode" data-v="${v}">${t}</button>`).join('')}</div>${md!=='rate'?`<button class="btn" data-act="undo">↶ 復原</button>`:''}${md==='stat'?`<button class="btn ${V.fix?'danger':''}" data-act="fix">${V.fix?'修正中：點一下 −1':'－ 修正'}</button>`:''}</div>`}
+  return `<div class="modes"><div class="seg mini">${[['quick','⚡ 快速記錄'],['stat','📊 數據表'],['rate','⭐ 評分／評語']].map(([v,t])=>`<button class="${md===v?'on':''}" data-act="mode" data-v="${v}">${t}</button>`).join('')}</div>${md==='quick'?`<button class="btn ${V.qOnly?'pri':''}" data-act="qOnly">⭐ 只看關注</button>`:''}${md!=='rate'?`<button class="btn" data-act="undo">↶ 復原</button>`:''}${md==='stat'?`<button class="btn ${V.fix?'danger':''}" data-act="fix">${V.fix?'修正中：點一下 −1':'－ 修正'}</button>`:''}</div>`}
 const QACTS=[...SHOTS.map(s=>[s.k+'M',s.s+'<br>進','mk']),...SHOTS.map(s=>[s.k+'X',s.s+'<br>沒進','ms']),...COUNTS.map(s=>[s.k,s.n,s.bad?'ct bad':'ct'])];
 const qaBtn=([k,t,c])=>`<button class="qa ${c} ${V.qa===k?'on':''}" data-act="qa" data-v="${k}">${t}</button>`;
+const qpBtn=(p,side,strip)=>`<button class="qp g${p.gender||''} ${strip?'qs'+side:''} ${V.qp===p.id?'on':''}" data-act="qp" data-id="${p.id}"><b>${esc(p.no)}</b><small>${esc(p.name)}</small></button>`;
 function vQuick(m,g){
   const row=i=>{const tid=i?g.teamB:g.teamA;
     if(!tid)return `<div class="qrow t${i}"><div class="qteam">${sideName(g,i)}</div><span class="muted pad">隊伍未定</span></div>`;
     const lu=lineup(g.id,tid).map(player).filter(p=>p&&p.teamId===tid).sort((a,b)=>(a.gender||'').localeCompare(b.gender||'')||numKey(a.no)-numKey(b.no));
-    return `<div class="qrow t${i}"><button class="qteam" data-act="qlu" data-v="${i}"><span><span class="dot"></span>${sideName(g,i)}</span><small>✎ 換人</small></button><div class="qps">${lu.length?lu.map(p=>`<button class="qp g${p.gender||''} ${V.qp===p.id?'on':''}" data-act="qp" data-id="${p.id}"><b>${esc(p.no)}</b><small>${esc(p.name)}</small></button>`).join(''):`<button class="btn pri" data-act="qlu" data-v="${i}">先勾選場上球員</button>`}</div></div>`};
+    return `<div class="qrow t${i}"><button class="qteam" data-act="qlu" data-v="${i}"><span><span class="dot"></span>${sideName(g,i)}</span><small>✎ 換人</small></button><div class="qps">${lu.length?lu.map(p=>qpBtn(p,i)).join(''):`<button class="btn pri" data-act="qlu" data-v="${i}">先勾選場上球員</button>`}</div></div>`};
+  const wps=S.watch.map(player).filter(p=>p&&(p.teamId===g.teamA||p.teamId===g.teamB)).sort((a,b)=>(a.teamId===g.teamB)-(b.teamId===g.teamB)||(a.gender||'').localeCompare(b.gender||'')||numKey(a.no)-numKey(b.no));
+  const wrow=`<div class="qrow tw"><button class="qteam" data-act="watch"><span>⭐ 關注</span><small>✎ 挑選</small></button><div class="qps">${wps.length?wps.map(p=>qpBtn(p,p.teamId===g.teamB?1:0,1)).join(''):`<button class="btn" data-act="watch">＋ 挑選要關注的球員（可跨隊）</button>`}</div></div>`;
   const sp=V.qp&&player(V.qp),sa=V.qa&&QACTS.find(a=>a[0]===V.qa);
   const status=sp?`已選 <b>#${esc(sp.no)} ${esc(sp.name)}</b> → 再點下方動作`:sa?`已選動作 <b>${sa[1].replace('<br>',' ')}</b> → 再點球員`:'點<b>球員背號</b>，再點<b>動作</b>（反過來也可以）';
   const L=S.log[g.id]||[];
   const log=L.map((e,i)=>[e,i]).slice(-8).reverse().map(([[pid,k],i])=>{const p=player(pid);const side=p&&p.teamId===g.teamB?1:0;
     return `<div><span class="ldot t${side}"></span><b>#${esc(p?.no||'?')} ${esc(p?.name||'?')}</b><span class="${k.endsWith('M')&&SHOTS.some(s=>s.k+'M'===k)?'lmk':''}">${statLabel(k)}</span><span class="sp"></span><button class="icon" data-act="qdel" data-v="${i}">✕ 刪除</button></div>`}).join('');
-  m.innerHTML=`<div class="stk" id="teamSeg">${modeBar()}</div>${row(0)}${row(1)}
+  m.innerHTML=`<div class="stk" id="teamSeg">${modeBar()}</div>${wrow}${V.qOnly&&wps.length?'':row(0)+row(1)}
   <div class="qstat ${sp||sa?'sel':''}">${status}${sp||sa?' <button class="icon" data-act="qclr">取消</button>':''}</div>
   <div class="qacts">${QACTS.slice(0,8).map(qaBtn).join('')}</div><div class="qacts q5">${QACTS.slice(8).map(qaBtn).join('')}</div>
   <div class="qlog"><div class="qlh">最近紀錄（共 ${L.length} 筆）</div>${log||'<div class="muted">還沒有紀錄</div>'}</div>`;
@@ -303,10 +308,22 @@ function vQuick(m,g){
 function addStat(gid,pid,k){const r=rec(gid,pid,true);r.st=r.st||{};r.st[k]=(r.st[k]||0)+1;if(r.dnp)r.dnp=false;(S.log[gid]??=[]).push([pid,k,Date.now()]);save();return r}
 function removeLog(gid,i){const L=S.log[gid];if(!L||!L[i])return null;const [pid,k]=L[i];const r=rec(gid,pid);if(r&&r.st&&r.st[k]>0)r.st[k]--;L.splice(i,1);save();return [pid,k]}
 function qRecord(pid,k){addStat(V.game,pid,k);const p=player(pid);V.qp=V.qa=null;render();toast(`✓ #${p.no} ${p.name}　${statLabel(k)}`)}
+function watchForm(){const g=V.view==='rate'?S.games.find(x=>x.id===V.game):null;const w=new Set(S.watch);
+  const gt=g?[g.teamA,g.teamB].filter(Boolean):[];
+  const block=t=>`<div class="wteam"><h3 class="lu">${esc(t.name)} <small class="muted">${esc(t.group)}</small></h3><div class="chips">${playersOf(t.id).map(p=>`<button class="chip g${p.gender||''} ${w.has(p.id)?'on':''}" data-act="wTog" data-id="${p.id}" data-s="${esc((p.no+' '+p.name+' '+t.name).toLowerCase())}"><b>${esc(p.no)}</b> ${esc(p.name)}</button>`).join('')||'<span class="muted small">（無球員）</span>'}</div></div>`;
+  const others=S.teams.filter(t=>!gt.includes(t.id));
+  openModal(`<h2>⭐ 關注名單</h2><p class="muted small">勾選想特別記錄的球員，可以跨隊、跨組別。快速記錄時會在最上面多一排「⭐ 關注」，只會出現這場比賽兩隊裡的人。名單會保留到下一場。</p>
+  <input id="wq" type="search" placeholder="🔍 搜尋姓名、背號或隊名">
+  <div class="row" style="margin-top:8px"><span id="wcnt" class="muted"></span><span class="sp"></span>${Object.keys(S.flags).length?'<button class="btn sm" data-act="wFlags">加入所有★候選</button>':''}<button class="btn sm" data-act="wClear">全部清除</button></div>
+  ${gt.length?`<div class="muted small" style="margin-top:12px">本場兩隊</div>${gt.map(id=>block(team(id))).join('')}`:''}
+  ${others.length?`<details id="wOther" ${gt.length?'':'open'}><summary style="margin-top:16px;cursor:pointer;font-weight:700">其他隊伍（${others.length} 隊）</summary>${others.map(block).join('')}</details>`:''}
+  <div class="row"><span class="sp"></span><button class="btn pri" data-act="wDone">完成</button></div>`);
+  $('#wq').oninput=e=>{const q=e.target.value.trim().toLowerCase();document.querySelectorAll('#sheet .chip[data-s]').forEach(c=>c.hidden=!!q&&!c.dataset.s.includes(q));document.querySelectorAll('#sheet .wteam').forEach(b=>b.hidden=!!q&&![...b.querySelectorAll('.chip')].some(c=>!c.hidden));if(q&&$('#wOther'))$('#wOther').open=true};wCount()}
+function wCount(){const e=$('#wcnt');if(e)e.textContent=`已選 ${S.watch.length} 人`}
 const lineup=(gid,tid)=>(S.lineups[gid]&&S.lineups[gid][tid])||[];
-function fbar(g,tid){const lu=lineup(g.id,tid),n=playersOf(tid).length,scope=V.pf==='court'&&lu.length?'court':'all';
+function fbar(g,tid){const lu=lineup(g.id,tid),n=playersOf(tid).length,scope=V.pf==='watch'?'watch':V.pf==='court'&&lu.length?'court':'all';const wn=playersOf(tid).filter(p=>S.watch.includes(p.id)).length;
   const fc=lu.filter(id=>player(id)?.gender==='F').length,mc=lu.filter(id=>player(id)?.gender==='M').length;
-  return `<div class="fbar"><div class="seg mini"><button class="${scope==='court'?'on':''}" data-act="pf" data-v="court">🏃 場上 ${lu.length?`${lu.length}人（女${fc}・男${mc}）`:''}</button><button class="${scope==='all'?'on':''}" data-act="pf" data-v="all">全隊 ${n}</button></div>
+  return `<div class="fbar"><div class="seg mini"><button class="${scope==='court'?'on':''}" data-act="pf" data-v="court">🏃 場上 ${lu.length?`${lu.length}人（女${fc}・男${mc}）`:''}</button><button class="${scope==='all'?'on':''}" data-act="pf" data-v="all">全隊 ${n}</button><button class="${scope==='watch'?'on':''}" data-act="pf" data-v="watch">⭐ 關注 ${wn}</button></div>
   <div class="seg mini g3">${[['','男女'],['F','女'],['M','男']].map(([v,t])=>`<button class="${V.pg===v?'on':''}" data-act="pg" data-v="${v}">${t}</button>`).join('')}</div><button class="btn" data-act="lineup">✎ 場上球員</button></div>`}
 function lineupForm(){const g=S.games.find(x=>x.id===V.game);const tid=V.side?g.teamB:g.teamA;const lu=new Set(lineup(g.id,tid));const ps=playersOf(tid);
   const prev=[...S.games].sort(gameSort).reverse().find(x=>x.id!==g.id&&lineup(x.id,tid).length);
@@ -353,7 +370,7 @@ function playerForm(p,teamId){const isNew=!p;p=p||{no:'',name:'',gender:'',pos:'
   <div class="row">${isNew?'':`<button class="btn danger" data-act="pDel" data-id="${p.id}">刪除</button>`}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="pSave" data-id="${p.id||''}">儲存</button></div>`)}
 
 /* ---------- 總覽 ---------- */
-function vOverview(m){setTop('球員總覽','',`<button class="btn" data-act="exportSum">匯出 Excel</button>`);
+function vOverview(m){setTop('球員總覽','',`<button class="btn" data-act="watch">⭐ 關注名單 ${S.watch.length}</button><button class="btn" data-act="exportSum">匯出 Excel</button>`);
   const teams=S.teams.filter(t=>!V.ovGroup||t.group===V.ovGroup);if(V.ovTeam&&!teams.find(t=>t.id===V.ovTeam))V.ovTeam='';
   const f=`<div class="filters"><select id="ovG"><option value="">全部組別</option>${S.groups.map(g=>`<option ${g===V.ovGroup?'selected':''}>${esc(g)}</option>`).join('')}</select>
   <select id="ovT"><option value="">全部隊伍</option>${teams.map(t=>`<option value="${t.id}" ${t.id===V.ovTeam?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
@@ -431,7 +448,13 @@ const A={
  side:el=>{if(V.side===+el.dataset.v)return;V.side=+el.dataset.v;render();scrollTo(0,0);const g=S.games.find(x=>x.id===V.game);toast('換到 '+(team(V.side?g.teamB:g.teamA)?.name||'另一隊'))},
  star:el=>{const box=el.parentElement,pid=box.dataset.p,c=+box.dataset.c,v=+el.dataset.v;const r=rec(V.game,pid,true);r.s[c]=r.s[c]===v?0:v;save();
    box.querySelectorAll('.st').forEach((b,i)=>b.classList.toggle('on',i<r.s[c]));box.nextElementSibling.textContent=r.s[c]||'–';$('#av-'+pid).textContent=f1(avgOf(r.s))},
- pf:el=>{V.pf=el.dataset.v;if(V.pf==='court'){const g=S.games.find(x=>x.id===V.game);if(!lineup(g.id,V.side?g.teamB:g.teamA).length)return lineupForm()}render()},
+ watch:()=>watchForm(),
+ qOnly:()=>{V.qOnly=!V.qOnly;render()},
+ wTog:el=>{const id=el.dataset.id;const i=S.watch.indexOf(id);i>=0?S.watch.splice(i,1):S.watch.push(id);save();el.classList.toggle('on',i<0);wCount()},
+ wClear:()=>{if(S.watch.length&&!confirm('清除整個關注名單？'))return;S.watch=[];save();document.querySelectorAll('#sheet .chip').forEach(c=>c.classList.remove('on'));wCount()},
+ wFlags:()=>{Object.keys(S.flags).forEach(id=>{if(player(id)&&!S.watch.includes(id))S.watch.push(id)});save();document.querySelectorAll('#sheet .chip').forEach(c=>c.classList.toggle('on',S.watch.includes(c.dataset.id)));wCount()},
+ wDone:()=>{closeModal();render()},
+ pf:el=>{V.pf=el.dataset.v;if(V.pf==='watch'&&!S.watch.length)return watchForm();if(V.pf==='court'){const g=S.games.find(x=>x.id===V.game);if(!lineup(g.id,V.side?g.teamB:g.teamA).length)return lineupForm()}render()},
  pg:el=>{V.pg=el.dataset.v;render()},
  court:el=>{const p=player(el.dataset.id);const g=S.games.find(x=>x.id===V.game);const ids=new Set(lineup(g.id,p.teamId));const on=!ids.has(p.id);on?ids.add(p.id):ids.delete(p.id);
    (S.lineups[g.id]??={})[p.teamId]=[...ids];if(on){const r=rec(g.id,p.id);if(r&&r.dnp)r.dnp=false}save();render();toast(on?`${p.name} 上場`:`${p.name} 移出場上名單`)},
