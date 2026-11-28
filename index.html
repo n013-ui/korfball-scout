@@ -422,7 +422,7 @@ function presetToks(){const t=[];PRESET.forEach((arr,team)=>arr.forEach(([x,y],i
 function normBoard(B){if(!B)return boardDefault();if(!B.toks){const t=[];if(B.pos)Object.entries(B.pos).forEach(([id,[x,y]])=>{if(id==='ball')t.push({id:uid(),team:'ball',x,y});else{const i=+id.slice(1);t.push({id:uid(),team:id[0]==='a'?0:1,g:i%2?'M':'F',x,y,lab:(B.lab||{})[id]??String(i+1)})}});B.toks=t;delete B.pos;delete B.lab}if(!B.lines)B.lines=[];return B}
 const lineAttr=l=>`d="M${l.pts.map(p=>p.join(' ')).join(' L')}" stroke="${BCOL[l.c]}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"${l.t==='dash'?' stroke-dasharray="6 5"':''}${l.t!=='pen'?` marker-end="url(#ah${l.c})"`:''}`;
 function tokSvg(t){return t.team==='ball'?`<g data-tok="${t.id}" transform="translate(${t.x} ${t.y})"><circle r="10" fill="transparent"/><circle r="5.5" fill="#ffd43b" stroke="#333" stroke-width="1.5"/><path d="M-5.5 0 H5.5 M0 -5.5 V5.5" stroke="#333" stroke-width=".8"/></g>`
-  :`<g data-tok="${t.id}" transform="translate(${t.x} ${t.y})"><circle r="10" fill="${TCOL[t.team]}" stroke="${GCOL[t.g]||'#fff'}" stroke-width="3.2"/><text y="3.6" text-anchor="middle" font-size="${(t.lab||'').length>2?7:10}" font-weight="700" fill="#fff" pointer-events="none">${esc(t.lab||'')}</text></g>`}
+  :`<g data-tok="${t.id}" transform="translate(${t.x} ${t.y})">${t.g==='M'?`<rect x="-9.5" y="-9.5" width="19" height="19" rx="2.5" fill="${TCOL[t.team]}" stroke="#fff" stroke-width="1.8"/>`:`<circle r="10.5" fill="${TCOL[t.team]}" stroke="#fff" stroke-width="1.8"/>`}<text y="3.6" text-anchor="middle" font-size="${(t.lab||'').length>2?7:10}" font-weight="700" fill="#fff" pointer-events="none">${esc(t.lab||'')}</text></g>`}
 function courtSvg(B){
   /* IKF 規則（10 單位＝1 公尺）：場地 40×20 m；籃柱距端線 6.67 m、置中；罰球點在柱前 2.5 m；
      罰球區＝以籃柱、罰球點為圓心，半徑 2.5 m 的兩個重疊圓 */
@@ -449,10 +449,10 @@ function vBoard(m){const B=S.board=normBoard(S.board);
   setTop('戰術板','',`<button class="btn" data-act="bOpen">📂 開啟</button><button class="btn pri" data-act="bSave">💾 儲存</button>`);
   m.innerHTML=`<div class="btool"><div class="seg mini">${BTOOLS.map(([v,t])=>`<button class="${V.bt===v?'on':''}" data-act="bTool" data-v="${v}">${t}</button>`).join('')}</div>
   <div class="bcols">${BCOL.map((c,i)=>`<button class="bc ${V.bc===i?'on':''}" style="background:${c}" data-act="bCol" data-v="${i}" aria-label="線條顏色${i+1}"></button>`).join('')}</div></div>
-  <div class="bpal"><span class="muted small">點一下再點球場放置：</span>${BPAL.map(([v,t])=>{const ball=v==='ball';return `<button class="bp ${V.bt==='place'&&V.bp===v?'on':''}" data-act="bPlace" data-v="${v}"><i style="${ball?'background:#ffd43b;border-color:#333':`background:${TCOL[+v[0]]};border-color:${GCOL[v[1]]}`}"></i>${t}</button>`}).join('')}</div>
+  <div class="bpal"><span class="muted small">點一下再點球場放置：</span>${BPAL.map(([v,t])=>{const ball=v==='ball';return `<button class="bp ${V.bt==='place'&&V.bp===v?'on':''}" data-act="bPlace" data-v="${v}"><i style="${ball?'background:#ffd43b;border-color:#333':`background:${TCOL[+v[0]]};border-color:${TCOL[+v[0]]};border-radius:${v[1]==='F'?'50%':'3px'}`}"></i>${t}</button>`}).join('')}</div>
   <div class="court-wrap">${courtSvg(B)}</div>
   <div class="row"><button class="btn" data-act="bUndo">↶ 復原線條</button><button class="btn" data-act="bClear">清除線條</button><button class="btn" data-act="bClearTok">清除球員</button><button class="btn" data-act="bPreset">👥 放入 8 對 8 站位</button><button class="btn" data-act="bNew">＋ 新戰術</button><span class="sp"></span><span class="muted">${B.name?'目前：<b>'+esc(B.name)+'</b>':'（尚未儲存）'}</span></div>
-  <p class="muted small">先在上方點「藍・女」等按鈕，再點球場就會放上球員（號碼自動編）；可以連續放。「✋ 移動」拖曳球員和球；「➜ 跑位」實線箭頭；「⇢ 傳球」虛線箭頭；「✎ 改號碼」點球員改背號或名字；「🧽 橡皮擦」手指劃過的線條、球員、球都會擦掉。外圈<b style="color:#f06595">粉紅＝女</b>、<b style="color:#22b8cf">青綠＝男</b>。畫面自動存檔，iPad 橫放場地更大。</p>`;
+  <p class="muted small">先在上方點「藍・女」等按鈕，再點球場就會放上球員（號碼自動編）；可以連續放。「✋ 移動」拖曳球員和球；「➜ 跑位」實線箭頭；「⇢ 傳球」虛線箭頭；「✎ 改號碼」點球員改背號或名字；「🧽 橡皮擦」手指劃過的線條、球員、球都會擦掉。<b>● 圓形＝女</b>、<b>■ 方形＝男</b>；藍、橘分兩隊。畫面自動存檔，iPad 橫放場地更大。</p>`;
   bindBoard()}
 function bindBoard(){const svg=$('#court');let drag=null,cur=null,el=null;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [+Math.max(-10,Math.min(410,q.x)).toFixed(1),+Math.max(-10,Math.min(210,q.y)).toFixed(1)]};
