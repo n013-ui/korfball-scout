@@ -164,8 +164,10 @@ td b.big{font-size:17px;color:var(--pri)}
 #toast.show{opacity:1}
 .btool{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}.btool .seg{flex:1;min-width:min(100%,420px);margin:0}
 .bcols{display:flex;gap:8px}.bc{width:38px;height:38px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--line);cursor:pointer}.bc.on{box-shadow:0 0 0 3px var(--pri)}
-.court-wrap{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:6px;overflow:hidden}
-#court{width:100%;height:auto;display:block;touch-action:none;-webkit-user-select:none;user-select:none;max-height:calc(100vh - 250px)}
+.court-wrap{overflow:hidden}
+body.board main{max-width:none;padding:8px 10px}body.board .btool,body.board .bpal{margin-bottom:6px}body.bmax #top,body.bmax #tabs{display:none}body.bmax{padding-bottom:0}
+.bpal .btn{min-height:40px;padding:6px 10px;font-size:14px}
+#court{width:100%;height:auto;display:block;touch-action:none;-webkit-user-select:none;user-select:none;margin:0 auto}
 #court [data-tok]{cursor:grab}
 .bpal{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
 .bp{display:flex;align-items:center;gap:6px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:20px;padding:6px 12px 6px 8px;min-height:40px;font-size:15px;cursor:pointer}
@@ -247,7 +249,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal'){const lu=!!$(
 function setTop(t,l='',r=''){$('#top').innerHTML=`${l}<h1>${t}</h1>${r}`}
 const empty=(h,p,b='')=>`<div class="empty"><h2>${h}</h2><p class="muted">${p}</p>${b}</div>`;
 
-function render(){const cur=V.view==='rate'?'games':V.view;document.body.className=V.view==='rate'?'rate side'+V.side+(V.mode==='stat'&&V.fix?' fix':'')+(V.mode==='quick'?' quick':''):'';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));
+function render(){const cur=V.view==='rate'?'games':V.view;document.body.className=V.view==='rate'?'rate side'+V.side+(V.mode==='stat'&&V.fix?' fix':'')+(V.mode==='quick'?' quick':''):V.view==='board'?'board'+(V.bmax?' bmax':''):'';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));
   ({games:vGames,rate:vRate,roster:vRoster,overview:vOverview,board:vBoard,settings:vSettings})[V.view]($('#main'))}
 
 /* ---------- 賽程 ---------- */
@@ -446,14 +448,15 @@ function courtSvg(B){
   ${dim(0,-8,66.7,-8,'6.67 m',33,-10.5)}${dim(66.7,-8,91.7,-8,'2.5 m',79,-10.5)}${dim(0,210,400,210,'40 m',200,216)}${dim(408,0,408,200,'20 m',413,100,1)}
   <g id="lines">${B.lines.map(l=>`<path ${lineAttr(l)}/>`).join('')}</g><g id="toks">${B.toks.map(tokSvg).join('')}</g></svg>`}
 function vBoard(m){const B=S.board=normBoard(S.board);
-  setTop('戰術板','',`<button class="btn" data-act="bOpen">📂 開啟</button><button class="btn pri" data-act="bSave">💾 儲存</button>`);
+  setTop(B.name?'戰術板・'+esc(B.name):'戰術板','',`<button class="btn" data-act="bOpen">📂 開啟</button><button class="btn pri" data-act="bSave">💾 儲存</button>`);
   m.innerHTML=`<div class="btool"><div class="seg mini">${BTOOLS.map(([v,t])=>`<button class="${V.bt===v?'on':''}" data-act="bTool" data-v="${v}">${t}</button>`).join('')}</div>
-  <div class="bcols">${BCOL.map((c,i)=>`<button class="bc ${V.bc===i?'on':''}" style="background:${c}" data-act="bCol" data-v="${i}" aria-label="線條顏色${i+1}"></button>`).join('')}</div></div>
-  <div class="bpal"><span class="muted small">點一下再點球場放置：</span>${BPAL.map(([v,t])=>{const ball=v==='ball';return `<button class="bp ${V.bt==='place'&&V.bp===v?'on':''}" data-act="bPlace" data-v="${v}"><i style="${ball?'background:#ffd43b;border-color:#333':`background:${TCOL[+v[0]]};border-color:${TCOL[+v[0]]};border-radius:${v[1]==='F'?'50%':'3px'}`}"></i>${t}</button>`}).join('')}</div>
+  <button class="btn" data-act="bMax">${V.bmax?'↙ 縮小':'⛶ 放大'}</button><div class="bcols">${BCOL.map((c,i)=>`<button class="bc ${V.bc===i?'on':''}" style="background:${c}" data-act="bCol" data-v="${i}" aria-label="線條顏色${i+1}"></button>`).join('')}</div></div>
+  <div class="bpal"><span class="muted small">放置：</span>${BPAL.map(([v,t])=>{const ball=v==='ball';return `<button class="bp ${V.bt==='place'&&V.bp===v?'on':''}" data-act="bPlace" data-v="${v}"><i style="${ball?'background:#ffd43b;border-color:#333':`background:${TCOL[+v[0]]};border-color:${TCOL[+v[0]]};border-radius:${v[1]==='F'?'50%':'3px'}`}"></i>${t}</button>`}).join('')}<span class="sp"></span><button class="btn" data-act="bUndo">↶ 復原線條</button><button class="btn" data-act="bClear">清除線條</button><button class="btn" data-act="bClearTok">清除球員</button><button class="btn" data-act="bPreset">👥 放入 8 對 8 站位</button><button class="btn" data-act="bNew">＋ 新戰術</button></div>
   <div class="court-wrap">${courtSvg(B)}</div>
-  <div class="row"><button class="btn" data-act="bUndo">↶ 復原線條</button><button class="btn" data-act="bClear">清除線條</button><button class="btn" data-act="bClearTok">清除球員</button><button class="btn" data-act="bPreset">👥 放入 8 對 8 站位</button><button class="btn" data-act="bNew">＋ 新戰術</button><span class="sp"></span><span class="muted">${B.name?'目前：<b>'+esc(B.name)+'</b>':'（尚未儲存）'}</span></div>
   <p class="muted small">先在上方點「藍・女」等按鈕，再點球場就會放上球員（號碼自動編）；可以連續放。「✋ 移動」拖曳球員和球；「➜ 跑位」實線箭頭；「⇢ 傳球」虛線箭頭；「✎ 改號碼」點球員改背號或名字；「🧽 橡皮擦」手指劃過的線條、球員、球都會擦掉。<b>● 圓形＝女</b>、<b>■ 方形＝男</b>；藍、橘分兩隊。畫面自動存檔，iPad 橫放場地更大。</p>`;
-  bindBoard()}
+  bindBoard();fitCourt()}
+function fitCourt(){const s=$('#court');if(!s)return;const t=s.getBoundingClientRect().top+scrollY,nav=V.bmax?0:($('#tabs').offsetHeight||70);s.style.maxHeight=Math.max(260,innerHeight-t-nav-10)+'px'}
+addEventListener('resize',()=>{if(V.view==='board')fitCourt()});
 function bindBoard(){const svg=$('#court');let drag=null,cur=null,el=null;
   const pt=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());return [+Math.max(-10,Math.min(410,q.x)).toFixed(1),+Math.max(-10,Math.min(210,q.y)).toFixed(1)]};
   const tokOf=e=>{const g=e.target.closest('[data-tok]');return g?{g,t:S.board.toks.find(x=>x.id===g.dataset.tok)}:null};
@@ -534,6 +537,7 @@ const A={
  bCol:el=>{V.bc=+el.dataset.v;if(!['pen','arrow','dash'].includes(V.bt))V.bt='arrow';render()},
  bUndo:()=>{if(!S.board.lines.length)return toast('沒有線條');S.board.lines.pop();save();render()},
  bClear:()=>{if(!S.board.lines.length)return;if(!confirm('清除所有線條？'))return;S.board.lines=[];save();render()},
+ bMax:()=>{V.bmax=!V.bmax;render();scrollTo(0,0)},
  bPlace:el=>{V.bt='place';V.bp=el.dataset.v;render()},
  bClearTok:()=>{if(!S.board.toks.length)return;if(!confirm('移除場上所有球員和球？'))return;S.board.toks=[];save();render()},
  bPreset:()=>{if(S.board.toks.length&&!confirm('放入 8 對 8 站位？（會取代目前場上的球員）'))return;S.board.toks=presetToks();V.bt='move';save();render()},
