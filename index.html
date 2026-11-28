@@ -18,7 +18,23 @@
 body.side0{--tc:var(--ta);--tcbg:var(--ta-bg)}body.side1{--tc:var(--tb);--tcbg:var(--tb-bg)}
 body.rate{background:var(--tcbg);min-height:100vh}
 body.rate #top{border-bottom:4px solid var(--tc)}
-.seg.teams{position:sticky;z-index:4;background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+button{touch-action:manipulation}
+.stk{position:sticky;z-index:4;margin:-6px -6px 14px;padding:6px;background:var(--tcbg)}
+.stk .seg{margin-bottom:6px}
+.seg.teams{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.modes{display:flex;gap:8px;align-items:center}
+.seg.mini{flex:1;margin:0;padding:3px;background:var(--card);border:1px solid var(--line)}.seg.mini button{padding:7px;font-size:15px}.seg.mini button.on{background:var(--tc);color:#fff}
+.sgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+.sl{text-align:center;font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden}
+.sb{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:2px;-webkit-user-select:none;user-select:none;transition:transform .08s}
+.sb small{font-size:11px;color:var(--mut)}.sb b{font-size:21px;line-height:1.1}
+.sb.mk{background:var(--hi);border-color:var(--hi-ink)}.sb.mk b{color:var(--hi-ink)}
+.sb.ct{background:var(--card);border-color:var(--tc)}.sb.ct b{color:var(--tc)}
+.sb.flash{transform:scale(.9)}
+body.fix .sb{border:2px dashed var(--danger)}body.fix .sb small{color:var(--danger)}
+.ssum{margin-top:8px;font-size:14px;color:var(--mut)}.ssum b{color:var(--ink)}
+.pc.dnp .sgrid,.pc.dnp .ssum{opacity:.3;pointer-events:none}
+td small{color:var(--mut);font-size:12px}
 .seg.teams button{font-weight:700;border:2px solid transparent}
 .seg.teams button.t0{color:var(--ta)}.seg.teams button.t1{color:var(--tb)}
 .seg.teams button.on.t0{background:var(--ta);color:#fff}.seg.teams button.on.t1{background:var(--tb);color:#fff}
@@ -118,6 +134,14 @@ td b.big{font-size:17px;color:var(--pri)}
 <script>
 const SEED=/*SEED*/null;
 const CATS=['投籃','籃板','防守','組織能力','企圖心'];
+const STATS=[{k:'mid',n:'中距離投籃',s:'中距離',shot:1},{k:'lng',n:'遠距離投籃',s:'遠距離',shot:1},{k:'lay',n:'上籃',s:'上籃',shot:1},{k:'ft',n:'罰球',s:'罰球',shot:1},{k:'stl',n:'抄截',s:'抄截'},{k:'ast',n:'助攻得分',s:'助攻'},{k:'orb',n:'進攻籃板',s:'進攻板'},{k:'drb',n:'防守籃板',s:'防守板'}];
+const SHOTS=STATS.filter(s=>s.shot),COUNTS=STATS.filter(s=>!s.shot);
+const sv=(o,k)=>(o&&o[k])||0;
+const hasStat=r=>!!(r&&!r.dnp&&r.st&&Object.values(r.st).some(v=>v>0));
+function sumStat(o){o=o||{};const made=SHOTS.reduce((a,s)=>a+sv(o,s.k+'M'),0),att=made+SHOTS.reduce((a,s)=>a+sv(o,s.k+'X'),0);return{made,att,pct:att?made/att:null}}
+const pctTxt=(m,a)=>a?`${Math.round(m/a*100)}%`:'–';
+function statLine(o){o=o||{};const t=sumStat(o);return SHOTS.map(s=>`${s.s} ${sv(o,s.k+'M')}/${sv(o,s.k+'M')+sv(o,s.k+'X')}`).join('・')+`｜進球 <b>${t.made}</b>（命中率 ${pctTxt(t.made,t.att)}）｜`+COUNTS.map(s=>`${s.s} ${sv(o,s.k)}`).join('・')}
+const statLabel=k=>{const s=STATS.find(x=>k.startsWith(x.k));return s?s.n+(s.shot?(k.endsWith('M')?' 進':' 未進'):''):k};
 const WD='日一二三四五六';
 const KEY='korf-scout-v1';
 const $=s=>document.querySelector(s);
@@ -137,7 +161,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('
 save();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 
-let V={view:'games',game:null,side:0,group:'',ovGroup:'',ovTeam:'',ovGender:'',sort:'avg',flagOnly:false,open:{}};
+let V={view:'games',game:null,side:0,mode:'rate',fix:false,undo:[],ovMode:'rate',group:'',ovGroup:'',ovTeam:'',ovGender:'',sort:'avg',flagOnly:false,open:{}};
 
 const team=id=>S.teams.find(t=>t.id===id);
 const player=id=>S.players.find(p=>p.id===id);
@@ -154,9 +178,10 @@ const rated=r=>r&&!r.dnp&&r.s.some(v=>v>0);
 const avgOf=a=>{const v=a.filter(x=>x>0);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0};
 const f1=v=>v?v.toFixed(1):'–';
 const gameSort=(a,b)=>(a.date||'').localeCompare(b.date||'')||(a.time||'').localeCompare(b.time||'')||(+a.no||0)-(+b.no||0);
-function stats(pid){const per=CATS.map(()=>[]);const games=[];
-  [...S.games].sort(gameSort).forEach(g=>{const r=rec(g.id,pid);if(rated(r)||(r&&(r.pros||r.cons||r.note))){games.push({g,r});if(rated(r))r.s.forEach((v,i)=>{if(v>0)per[i].push(v)})}});
-  const cat=per.map(avgOf);return{n:games.filter(x=>rated(x.r)).length,cat,avg:avgOf(cat),games}}
+function stats(pid){const per=CATS.map(()=>[]);const games=[];const tot={};let ns=0;
+  [...S.games].sort(gameSort).forEach(g=>{const r=rec(g.id,pid);if(rated(r)||hasStat(r)||(r&&(r.pros||r.cons||r.note))){games.push({g,r});if(rated(r))r.s.forEach((v,i)=>{if(v>0)per[i].push(v)});
+    if(hasStat(r)){ns++;for(const k in r.st)tot[k]=(tot[k]||0)+r.st[k]}}});
+  const cat=per.map(avgOf);return{n:games.filter(x=>rated(x.r)).length,cat,avg:avgOf(cat),games,ns,tot,...sumStat(tot)}}
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),1800)}
 function openModal(h){$('#sheet').innerHTML=h;$('#modal').hidden=false;$('#sheet').scrollTop=0}
@@ -165,7 +190,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 function setTop(t,l='',r=''){$('#top').innerHTML=`${l}<h1>${t}</h1>${r}`}
 const empty=(h,p,b='')=>`<div class="empty"><h2>${h}</h2><p class="muted">${p}</p>${b}</div>`;
 
-function render(){const cur=V.view==='rate'?'games':V.view;document.body.className=V.view==='rate'?'rate side'+V.side:'';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));
+function render(){const cur=V.view==='rate'?'games':V.view;document.body.className=V.view==='rate'?'rate side'+V.side+(V.mode==='stat'&&V.fix?' fix':''):'';document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===cur));
   ({games:vGames,rate:vRate,roster:vRoster,overview:vOverview,settings:vSettings})[V.view]($('#main'))}
 
 /* ---------- 賽程 ---------- */
@@ -176,7 +201,7 @@ function vGames(m){setTop('賽程與評分','',`<button class="btn pri" data-act
   const today=iso(new Date());
   m.innerHTML=Object.entries(by).map(([d,gs])=>`<h3 class="date" id="d-${d}">${fmtDate(d)}${d===today?' <span class="badge">今天</span>':''}</h3><div class="glist">${gs.map(gameCard).join('')}</div>`).join('');
   const t=document.getElementById('d-'+today);if(t&&!vGames._scrolled){vGames._scrolled=1;t.scrollIntoView()}}
-function gameCard(g){const ps=[...playersOf(g.teamA),...playersOf(g.teamB)];const done=ps.filter(p=>rated(rec(g.id,p.id))).length;
+function gameCard(g){const ps=[...playersOf(g.teamA),...playersOf(g.teamB)];const done=ps.filter(p=>{const r=rec(g.id,p.id);return rated(r)||hasStat(r)}).length;
   return `<div class="card game" data-act="rate" data-id="${g.id}"><div class="gtop">${g.no?`<span class="no">#${esc(g.no)}</span>`:''}${g.time?`<b>${esc(g.time)}</b>`:''}<span class="badge">${esc(g.group)}</span><span class="muted small">${esc(g.note||'')}</span><span class="sp"></span><button class="icon" data-act="gameEdit" data-id="${g.id}">編輯</button></div>
   <div class="vs"><b class="t0">${sideName(g,0)}</b><span>vs</span><b class="t1">${sideName(g,1)}</b></div><div class="prog"><div style="width:${ps.length?done/ps.length*100:0}%"></div></div><div class="muted small">已評 ${done} / ${ps.length} 人</div></div>`}
 function gameForm(g){const isNew=!g;g=g||{date:nextDow(6),time:'',no:'',group:V.group||S.groups[0],teamA:'',teamB:'',labelA:'',labelB:'',note:''};
@@ -198,8 +223,10 @@ function gameForm(g){const isNew=!g;g=g||{date:nextDow(6),time:'',no:'',group:V.
 function vRate(m){const g=S.games.find(x=>x.id===V.game);if(!g){V.view='games';return render()}
   const tid=V.side?g.teamB:g.teamA;
   setTop(`${g.no?'#'+esc(g.no)+' ':''}${fmtDate(g.date)} ${esc(g.time||'')} ${esc(g.group)}`,`<button class="btn" data-act="go" data-v="games">‹ 賽程</button>`,tid?`<button class="btn" data-act="pNew" data-id="${tid}">＋ 臨時球員</button>`:'');
-  const seg=`<div class="seg teams" id="teamSeg">${[0,1].map(i=>`<button class="t${i} ${i===V.side?'on':''}" data-act="side" data-v="${i}"><span class="dot"></span>${sideName(g,i)}</button>`).join('')}</div>`;
-  const other=1-V.side,sw=`<button class="switch t${other}" data-act="side" data-v="${other}">這隊評完了，換評 ${sideName(g,other)} →</button>`;
+  const st=V.mode==='stat';
+  const seg=`<div class="stk" id="teamSeg"><div class="seg teams">${[0,1].map(i=>`<button class="t${i} ${i===V.side?'on':''}" data-act="side" data-v="${i}"><span class="dot"></span>${sideName(g,i)}</button>`).join('')}</div>
+  <div class="modes"><div class="seg mini"><button class="${st?'':'on'}" data-act="mode" data-v="rate">⭐ 評分／評語</button><button class="${st?'on':''}" data-act="mode" data-v="stat">📊 攻守數據</button></div>${st?`<button class="btn" data-act="undo">↶ 復原</button><button class="btn ${V.fix?'danger':''}" data-act="fix">${V.fix?'修正中：點一下 −1':'－ 修正'}</button>`:''}</div></div>`;
+  const other=1-V.side,sw=`<button class="switch t${other}" data-act="side" data-v="${other}">這隊${st?'記錄':'評'}完了，換${st?'記錄':'評'} ${sideName(g,other)} →</button>`;
   if(!tid){m.innerHTML=seg+empty('這一邊的隊伍還沒決定','（例如四強賽）等對戰確定後，按下方設定隊伍。',`<button class="btn pri" data-act="gameEdit" data-id="${g.id}">設定隊伍</button>`);return}
   const ps=playersOf(tid);
   m.innerHTML=seg+(ps.length?`<div class="pgrid">${ps.map(p=>pCard(g,p)).join('')}</div>`:empty('這隊還沒有球員','按右上「臨時球員」新增，或到名單頁貼上報名表。'))+sw;
@@ -207,8 +234,14 @@ function vRate(m){const g=S.games.find(x=>x.id===V.game);if(!g){V.view='games';r
 const starBtns=v=>Array.from({length:10},(_,i)=>`<button class="st ${i<v?'on':''}" data-act="star" data-v="${i+1}" aria-label="${i+1}星">★</button>`).join('');
 function pCard(g,p){const r=rec(g.id,p.id)||blankRec();
   return `<div class="card pc ${r.dnp?'dnp':''}" id="pc-${p.id}"><div class="ph"><span class="no">${esc(p.no)}</span>${gSpan(p.gender)}<b class="nm">${esc(p.name)}</b>${p.pos?`<span class="muted">${esc(p.pos)}</span>`:''}<button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}" title="列為候選">★</button><span class="sp"></span><span class="avg" id="av-${p.id}">${f1(avgOf(r.s))}</span><label class="dnpl"><input type="checkbox" data-act="dnp" data-p="${p.id}" ${r.dnp?'checked':''}>未上場</label></div>
-  <div class="rows">${CATS.map((c,i)=>`<div class="srow"><span class="cl">${c}</span><div class="stars" data-p="${p.id}" data-c="${i}">${starBtns(r.s[i])}</div><span class="sv">${r.s[i]||'–'}</span></div>`).join('')}</div>
-  <div class="notes"><textarea data-p="${p.id}" data-f="pros" placeholder="優點" rows="2">${esc(r.pros)}</textarea><textarea data-p="${p.id}" data-f="cons" placeholder="缺點／待加強" rows="2">${esc(r.cons)}</textarea><textarea data-p="${p.id}" data-f="note" placeholder="備註" rows="1">${esc(r.note)}</textarea></div></div>`}
+  ${V.mode==='stat'?statBody(r,p.id):`<div class="rows">${CATS.map((c,i)=>`<div class="srow"><span class="cl">${c}</span><div class="stars" data-p="${p.id}" data-c="${i}">${starBtns(r.s[i])}</div><span class="sv">${r.s[i]||'–'}</span></div>`).join('')}</div>
+  <div class="notes"><textarea data-p="${p.id}" data-f="pros" placeholder="優點" rows="2">${esc(r.pros)}</textarea><textarea data-p="${p.id}" data-f="cons" placeholder="缺點／待加強" rows="2">${esc(r.cons)}</textarea><textarea data-p="${p.id}" data-f="note" placeholder="備註" rows="1">${esc(r.note)}</textarea></div>`}</div>`}
+const sBtn=(pid,k,lab,v,cls,c,row)=>`<button class="sb ${cls}" style="grid-column:${c};grid-row:${row}" data-act="stat" data-p="${pid}" data-k="${k}"><small>${lab}</small><b>${v}</b></button>`;
+const sumTxt=r=>{const o=(r&&r.st)||{};const t=sumStat(o);return `進球 <b>${t.made}</b>／出手 <b>${t.att}</b>（${pctTxt(t.made,t.att)}）・抄截 <b>${sv(o,'stl')}</b>・助攻 <b>${sv(o,'ast')}</b>・籃板 <b>${sv(o,'orb')+sv(o,'drb')}</b>`};
+function statBody(r,pid){const o=(r&&r.st)||{};let h='<div class="sgrid">';
+  STATS.forEach((s,i)=>{const c=i+1;h+=`<div class="sl" style="grid-column:${c};grid-row:1">${s.s}</div>`;
+    h+=s.shot?sBtn(pid,s.k+'M','進',sv(o,s.k+'M'),'mk',c,'2')+sBtn(pid,s.k+'X','沒進',sv(o,s.k+'X'),'ms',c,'3'):sBtn(pid,s.k,'+1',sv(o,s.k),'ct',c,'2 / 4')});
+  return h+`</div><div class="ssum" id="ss-${pid}">${sumTxt(r)}</div>`}
 
 /* ---------- 名單 ---------- */
 function vRoster(m){if(!S.groups.includes(V.group))V.group=S.groups[0]||'';
@@ -238,10 +271,15 @@ function vOverview(m){setTop('球員總覽','',`<button class="btn" data-act="ex
   const f=`<div class="filters"><select id="ovG"><option value="">全部組別</option>${S.groups.map(g=>`<option ${g===V.ovGroup?'selected':''}>${esc(g)}</option>`).join('')}</select>
   <select id="ovT"><option value="">全部隊伍</option>${teams.map(t=>`<option value="${t.id}" ${t.id===V.ovTeam?'selected':''}>${esc(t.name)}</option>`).join('')}</select>
   <select id="ovS"><option value="">男女</option><option value="F" ${V.ovGender==='F'?'selected':''}>女</option><option value="M" ${V.ovGender==='M'?'selected':''}>男</option></select>
-  <button class="btn ${V.flagOnly?'pri':''}" data-act="flagOnly">★ 只看候選</button></div>`;
+  <button class="btn ${V.flagOnly?'pri':''}" data-act="flagOnly">★ 只看候選</button><button class="btn ${V.ovMode==='stat'?'pri':''}" data-act="ovMode">${V.ovMode==='stat'?'📊 看攻守數據中':'📊 看攻守數據'}</button></div>`;
   let rows=S.players.filter(p=>{const t=team(p.teamId);return t&&(!V.ovGroup||t.group===V.ovGroup)&&(!V.ovTeam||p.teamId===V.ovTeam)&&(!V.ovGender||p.gender===V.ovGender)&&(!V.flagOnly||S.flags[p.id])}).map(p=>({p,t:team(p.teamId),st:stats(p.id)}));
-  const k=V.sort;rows.sort((a,b)=>k==='name'?a.p.name.localeCompare(b.p.name,'zh-Hant'):k==='team'?a.t.name.localeCompare(b.t.name,'zh-Hant')||numKey(a.p.no)-numKey(b.p.no):k==='n'?b.st.n-a.st.n:k==='avg'?b.st.avg-a.st.avg:b.st.cat[+k]-a.st.cat[+k]);
+  const k=V.sort;const val=(x,k)=>k==='n'?x.st.n:k==='avg'?x.st.avg:/^\d$/.test(k)?x.st.cat[+k]:k==='ns'?x.st.ns:k==='made'?x.st.made:k==='pct'?(x.st.pct??-1):k.startsWith('s_')?sv(x.st.tot,k.slice(2)):0;
+  rows.sort((a,b)=>k==='name'?a.p.name.localeCompare(b.p.name,'zh-Hant'):k==='team'?a.t.name.localeCompare(b.t.name,'zh-Hant')||numKey(a.p.no)-numKey(b.p.no):val(b,k)-val(a,k));
   const th=(key,txt,cls='')=>`<th class="${cls} ${V.sort===key?'on':''}" data-act="sort" data-v="${key}">${txt}${V.sort===key?' ▾':''}</th>`;
+  if(V.ovMode==='stat'){const has=rows.filter(r=>r.st.ns).length;
+    m.innerHTML=f+`<p class="muted small">共 ${rows.length} 人，有數據紀錄 ${has} 人。投籃格式為「進球／出手」。點欄位標題可排序，點球員看各場明細。</p>`+(rows.length?`<div class="tw"><table><thead><tr><th>候選</th>${th('team','隊伍','l')}<th>背號</th>${th('name','姓名','l')}<th>性別</th>${th('ns','場數')}${SHOTS.map(s=>th('s_'+s.k+'M',s.s)).join('')}${th('made','進球')}${th('pct','命中率')}${COUNTS.map(s=>th('s_'+s.k,s.s)).join('')}</tr></thead><tbody>
+    ${rows.map(({p,t,st})=>`<tr data-act="detail" data-id="${p.id}"><td><button class="flag ${S.flags[p.id]?'on':''}" data-act="flag" data-id="${p.id}">★</button></td><td class="l">${esc(t.name)}</td><td>${esc(p.no)}</td><td class="l">${esc(p.name)}${S.pnotes[p.id]?' 📝':''}</td><td>${gSpan(p.gender)}</td><td>${st.ns||''}</td>${SHOTS.map(s=>{const mk=sv(st.tot,s.k+'M'),a=mk+sv(st.tot,s.k+'X');return `<td>${a?`${mk}/${a} <small>${pctTxt(mk,a)}</small>`:'–'}</td>`}).join('')}<td><b class="big">${st.ns?st.made:'–'}</b></td><td>${pctTxt(st.made,st.att)}</td>${COUNTS.map(s=>`<td>${st.ns?sv(st.tot,s.k):'–'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:empty('沒有符合的球員',''));
+    $('#ovG').onchange=e=>{V.ovGroup=e.target.value;render()};$('#ovT').onchange=e=>{V.ovTeam=e.target.value;render()};$('#ovS').onchange=e=>{V.ovGender=e.target.value;render()};return}
   const cell=v=>`<td class="${v>=8?'hi':v&&v<=4?'lo':''}">${f1(v)}</td>`;
   const rated_=rows.filter(r=>r.st.n).length;
   m.innerHTML=f+`<p class="muted small">共 ${rows.length} 人，已有評分 ${rated_} 人。點欄位標題可排序，點球員看各場明細。綠色 ≥ 8，紅色 ≤ 4。</p>`+(rows.length?`<div class="tw"><table><thead><tr><th>候選</th>${th('team','隊伍','l')}<th>背號</th>${th('name','姓名','l')}<th>性別</th>${th('n','場數')}${CATS.map((c,i)=>th(String(i),c)).join('')}${th('avg','平均')}</tr></thead><tbody>
@@ -252,8 +290,10 @@ function detail(pid){const p=player(pid);if(!p)return;const t=team(p.teamId);con
   <div class="muted">${esc(t?.group||'')}・${esc(t?.name||'')}${p.pos?'・'+esc(p.pos):''}・評分 ${st.n} 場・平均 <b style="color:var(--pri)">${f1(st.avg)}</b></div>
   ${S.pnotes[pid]?`<div class="card" style="margin-top:10px;padding:10px"><div class="note"><em>📝 球員備註：</em>${esc(S.pnotes[pid]).replace(/\n/g,'<br>')}</div></div>`:''}
   <div style="margin:12px 0">${CATS.map((c,i)=>`<div class="bar"><span>${c}</span><div class="bt"><div style="width:${st.cat[i]*10}%"></div></div><b>${f1(st.cat[i])}</b></div>`).join('')}</div>
+  ${st.ns?`<div class="card" style="padding:10px;margin-bottom:8px"><div class="note"><em>📊 攻守數據（${st.ns} 場合計）：</em><br>${statLine(st.tot)}</div></div>`:''}
   ${st.games.length?st.games.map(({g,r})=>{const opp=g.teamA===p.teamId?sideName(g,1):sideName(g,0);return `<div class="gh"><b>${fmtDate(g.date)} ${esc(g.time||'')}</b> <span class="muted">vs ${opp}</span>${r.dnp?' <span class="badge">未上場</span>':` <b style="color:var(--pri)">${f1(avgOf(r.s))}</b>`}
-    ${r.dnp?'':`<div class="sc">${CATS.map((c,i)=>`<span>${c} <b>${r.s[i]||'–'}</b></span>`).join('')}</div>`}
+    ${r.dnp||!rated(r)?'':`<div class="sc">${CATS.map((c,i)=>`<span>${c} <b>${r.s[i]||'–'}</b></span>`).join('')}</div>`}
+    ${hasStat(r)?`<div class="sc">📊 ${statLine(r.st)}</div>`:''}
     ${r.pros?`<div class="note"><em>優點：</em>${esc(r.pros)}</div>`:''}${r.cons?`<div class="note"><em>缺點：</em>${esc(r.cons)}</div>`:''}${r.note?`<div class="note"><em>備註：</em>${esc(r.note)}</div>`:''}</div>`}).join(''):'<p class="muted">尚無評分紀錄</p>'}`)}
 
 /* ---------- 設定 ---------- */
@@ -272,6 +312,7 @@ function vSettings(m){setTop('設定與備份');
    <li>在 iPad 用 Safari 開啟本網頁 → 點「分享」→「加入主畫面」，之後從主畫面圖示開啟，像 App 一樣全螢幕、可離線使用。</li>
    <li>「賽程評分」點一場比賽 → 上方切換兩隊 → 每個能力點 1–10 顆星（再點一次同顆星可取消）。</li>
    <li>每人可寫優點、缺點、備註；沒上場就勾「未上場」，不列入平均。</li>
+   <li>比賽進行中切到「📊 攻守數據」，投籃分「進／沒進」，抄截、助攻、籃板點一下 +1。點錯按「↶ 復原」；要改之前的數字，開「－ 修正」再點那格就會 −1。</li>
    <li>覺得是選拔人選就按名字旁的 ★，到「球員總覽」可只看候選、排序比較。</li>
    <li>四強／名次賽的隊伍要等預賽結束，點那場的「編輯」選隊伍。</li></ol></div></div>`;
   $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.teams))throw 0;
@@ -282,15 +323,17 @@ const csvC=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/
 const csv=rows=>'﻿'+rows.map(r=>r.map(csvC).join(',')).join('\r\n');
 function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 const stamp=()=>{const d=new Date();return iso(d).replace(/-/g,'')+'-'+String(d.getHours()).padStart(2,'0')+String(d.getMinutes()).padStart(2,'0')};
-function exportSum(){const rows=[['組別','隊伍','背號','姓名','性別','候選','評分場數',...CATS,'總平均','球員備註','優點彙整','缺點彙整','備註彙整']];
+const statHead=()=>[...SHOTS.flatMap(s=>[s.n+'進',s.n+'出手',s.n+'命中率']),'進球','總出手','總命中率',...COUNTS.map(s=>s.n)];
+const statCols=o=>{o=o||{};const t=sumStat(o);return [...SHOTS.flatMap(s=>{const m=sv(o,s.k+'M'),a=m+sv(o,s.k+'X');return [m,a,a?pctTxt(m,a):'']}),t.made,t.att,t.att?pctTxt(t.made,t.att):'',...COUNTS.map(s=>sv(o,s.k))]};
+function exportSum(){const rows=[['組別','隊伍','背號','姓名','性別','候選','評分場數',...CATS,'總平均','數據場數',...statHead(),'球員備註','優點彙整','缺點彙整','備註彙整']];
   S.players.map(p=>({p,t:team(p.teamId),st:stats(p.id)})).filter(x=>x.t).sort((a,b)=>b.st.avg-a.st.avg).forEach(({p,t,st})=>{
     const j=k=>st.games.filter(x=>x.r[k]).map(x=>`${fmtDate(x.g.date)} ${x.r[k]}`).join('；');
-    rows.push([t.group,t.name,p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',S.flags[p.id]?'★':'',st.n,...st.cat.map(v=>v?v.toFixed(1):''),st.avg?st.avg.toFixed(2):'',S.pnotes[p.id]||'',j('pros'),j('cons'),j('note')])});
+    rows.push([t.group,t.name,p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',S.flags[p.id]?'★':'',st.n,...st.cat.map(v=>v?v.toFixed(1):''),st.avg?st.avg.toFixed(2):'',st.ns,...(st.ns?statCols(st.tot):statHead().map(()=>'')),S.pnotes[p.id]||'',j('pros'),j('cons'),j('note')])});
   download(`球員總表-${stamp()}.csv`,csv(rows),'text/csv;charset=utf-8')}
-function exportDetail(){const rows=[['日期','星期','時間','場次','組別','隊伍','對手','背號','姓名','性別','未上場',...CATS,'平均','優點','缺點','備註']];
-  [...S.games].sort(gameSort).forEach(g=>{const G=S.ratings[g.id]||{};Object.entries(G).forEach(([pid,r])=>{const p=player(pid);if(!p||!(rated(r)||r.dnp||r.pros||r.cons||r.note))return;
+function exportDetail(){const rows=[['日期','星期','時間','場次','組別','隊伍','對手','背號','姓名','性別','未上場',...CATS,'平均',...statHead(),'優點','缺點','備註']];
+  [...S.games].sort(gameSort).forEach(g=>{const G=S.ratings[g.id]||{};Object.entries(G).forEach(([pid,r])=>{const p=player(pid);if(!p||!(rated(r)||hasStat(r)||r.dnp||r.pros||r.cons||r.note))return;
     const mine=p.teamId===g.teamA?0:1;const strip=s=>s.replace(/<[^>]+>/g,'').replace(/&amp;/g,'&');
-    rows.push([g.date,WD[new Date(g.date+'T00:00').getDay()],g.time||'',g.no||'',g.group,strip(sideName(g,mine)),strip(sideName(g,1-mine)),p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',r.dnp?'是':'',...r.s.map(v=>v||''),f1(avgOf(r.s)).replace('–',''),r.pros,r.cons,r.note||''])})});
+    rows.push([g.date,WD[new Date(g.date+'T00:00').getDay()],g.time||'',g.no||'',g.group,strip(sideName(g,mine)),strip(sideName(g,1-mine)),p.no,p.name,p.gender==='F'?'女':p.gender==='M'?'男':'',r.dnp?'是':'',...r.s.map(v=>v||''),f1(avgOf(r.s)).replace('–',''),...(hasStat(r)?statCols(r.st):statHead().map(()=>'')),r.pros,r.cons,r.note||''])})});
   download(`評分明細-${stamp()}.csv`,csv(rows),'text/csv;charset=utf-8')}
 
 /* ---------- 動作 ---------- */
@@ -301,6 +344,13 @@ const A={
  side:el=>{if(V.side===+el.dataset.v)return;V.side=+el.dataset.v;render();scrollTo(0,0);const g=S.games.find(x=>x.id===V.game);toast('換到 '+(team(V.side?g.teamB:g.teamA)?.name||'另一隊'))},
  star:el=>{const box=el.parentElement,pid=box.dataset.p,c=+box.dataset.c,v=+el.dataset.v;const r=rec(V.game,pid,true);r.s[c]=r.s[c]===v?0:v;save();
    box.querySelectorAll('.st').forEach((b,i)=>b.classList.toggle('on',i<r.s[c]));box.nextElementSibling.textContent=r.s[c]||'–';$('#av-'+pid).textContent=f1(avgOf(r.s))},
+ mode:el=>{if(V.mode===el.dataset.v)return;V.mode=el.dataset.v;V.fix=false;render()},
+ fix:()=>{V.fix=!V.fix;render();if(V.fix)toast('修正模式：點一下會 −1')},
+ stat:el=>{const pid=el.dataset.p,k=el.dataset.k;const r=rec(V.game,pid,true);r.st=r.st||{};
+   if(V.fix){if(!r.st[k])return toast('已經是 0');r.st[k]--}else{r.st[k]=(r.st[k]||0)+1;V.undo.push({g:V.game,p:pid,k});if(V.undo.length>200)V.undo.shift()}
+   save();el.querySelector('b').textContent=r.st[k];$('#ss-'+pid).innerHTML=sumTxt(r);el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),90)},
+ undo:()=>{const u=V.undo.pop();if(!u)return toast('沒有可以復原的紀錄');const r=rec(u.g,u.p);if(r&&r.st&&r.st[u.k]>0)r.st[u.k]--;save();render();toast(`已復原：${player(u.p)?.name||''} ${statLabel(u.k)}`)},
+ ovMode:()=>{V.ovMode=V.ovMode==='stat'?'rate':'stat';V.sort=V.ovMode==='stat'?'made':'avg';render()},
  dnp:el=>{const r=rec(V.game,el.dataset.p,true);r.dnp=el.checked;save();$('#pc-'+el.dataset.p).classList.toggle('dnp',r.dnp)},
  flag:el=>{const id=el.dataset.id;if(S.flags[id])delete S.flags[id];else S.flags[id]=true;save();document.querySelectorAll(`.flag[data-id="${id}"]`).forEach(b=>b.classList.toggle('on',!!S.flags[id]));toast(S.flags[id]?'已列為候選 ★':'已取消候選')},
  gameNew:()=>gameForm(),
