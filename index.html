@@ -202,7 +202,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 
-function blank(){return{groups:['公開一級','公開二級','社會組'],teams:[],players:[],games:[],ratings:{},flags:{},pnotes:{},lineups:{},log:{},watch:[],board:null,plays:[]}}
+function blank(){return{groups:['公開一級','公開二級','高中甲組','國中甲組'],teams:[],players:[],games:[],ratings:{},flags:{},pnotes:{},lineups:{},log:{},watch:[],board:null,plays:[]}}
 function fromSeed(){const s=blank();if(!SEED)return s;const byName={};
   SEED.teams.forEach(t=>{const id=uid();byName[t.name]=id;s.teams.push({id,name:t.name,group:t.group});
     t.players.forEach(([no,name,g])=>s.players.push({id:uid(),teamId:id,no,name,gender:g,pos:''}))});
@@ -452,6 +452,8 @@ function vSettings(m){setTop('設定與備份');
   m.innerHTML=`<div class="set">
   <div class="card"><h3>匯出（可用 Excel 開啟）</h3><p class="muted small">目前共 ${S.teams.length} 隊、${S.players.length} 位球員、${S.games.length} 場比賽、${nr} 筆評分。</p>
    <div class="row"><button class="btn pri" data-act="exportSum">球員總表（平均）</button><button class="btn" data-act="exportDetail">每場評分明細</button></div></div>
+  <div class="card"><h3>加入名單（保留評分）</h3><p class="muted small">選名單檔，只會<b>新增還沒有的隊伍和球員</b>，原本的評分、數據、賽程都不會動。已經有的隊伍不會重複。</p>
+   <div class="row"><button class="btn pri" data-act="merge">📥 加入名單檔</button><input type="file" id="mf" accept=".json,application/json" hidden></div></div>
   <div class="card"><h3>備份／還原</h3><p class="muted small">資料只存在這台 iPad 裡。建議每天比賽結束後按「下載備份檔」，存到「檔案」App 或 iCloud。換機或誤刪時用「還原」。</p>
    <div class="row"><button class="btn pri" data-act="backup">下載備份檔</button><button class="btn" data-act="restore">從備份檔還原</button><input type="file" id="rf" accept=".json,application/json" hidden></div></div>
   <div class="card"><h3>組別</h3>${S.groups.map((g,i)=>`<div class="prow"><span>${esc(g)}</span><span class="muted small">${S.teams.filter(t=>t.group===g).length} 隊</span><span class="sp"></span><button class="icon" data-act="grpRen" data-v="${i}">改名</button><button class="icon" data-act="grpDel" data-v="${i}">刪除</button></div>`).join('')}
@@ -466,7 +468,15 @@ function vSettings(m){setTop('設定與備份');
    <li>覺得是選拔人選就按名字旁的 ★，到「球員總覽」可只看候選、排序比較。</li>
    <li>四強／名次賽的隊伍要等預賽結束，點那場的「編輯」選隊伍。</li></ol></div></div>`;
   $('#rf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.teams))throw 0;
-    if(confirm('用備份檔取代目前所有資料？')){S=Object.assign(blank(),d);save();toast('已還原');render()}}catch(err){alert('檔案格式不正確')}};rd.readAsText(f)}}
+    if(confirm('用備份檔取代目前所有資料？')){S=Object.assign(blank(),d);save();toast('已還原');render()}}catch(err){alert('檔案格式不正確')}};rd.readAsText(f)};
+  $('#mf').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const d=JSON.parse(rd.result);if(!Array.isArray(d.teams))throw 0;
+    const [nt,np]=mergeRoster(d);e.target.value='';render();alert(`已加入 ${nt} 隊、${np} 位球員。\n原本的評分與數據都保留。`)}catch(err){alert('檔案格式不正確')}};rd.readAsText(f)}}
+function mergeRoster(d){let nt=0,np=0;const idMap={};
+  (d.groups||[]).forEach(g=>{if(!S.groups.includes(g))S.groups.push(g)});
+  d.teams.forEach(t=>{if(!S.groups.includes(t.group))S.groups.push(t.group);let e=S.teams.find(x=>x.group===t.group&&x.name===t.name);if(!e){e={id:uid(),name:t.name,group:t.group};S.teams.push(e);nt++}idMap[t.id]=e.id});
+  (d.players||[]).forEach(p=>{const tid=idMap[p.teamId];if(!tid||S.players.some(x=>x.teamId===tid&&x.name===p.name))return;S.players.push({...p,id:uid(),teamId:tid});np++});
+  if(d.groups){const order=[...d.groups,...S.groups.filter(g=>!d.groups.includes(g))];S.groups=order.filter(g=>d.groups.includes(g)||S.teams.some(t=>t.group===g))}
+  save();return [nt,np]}
 
 /* ---------- 匯出 ---------- */
 const csvC=v=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
@@ -570,6 +580,7 @@ const A={
  exportSum, exportDetail,
  backup:()=>download(`球員評比備份-${stamp()}.json`,JSON.stringify(S),'application/json'),
  restore:()=>$('#rf').click(),
+ merge:()=>$('#mf').click(),
  grpAdd:()=>{const n=(prompt('新組別名稱')||'').trim();if(!n)return;if(S.groups.includes(n))return alert('已有這個組別');S.groups.push(n);save();render()},
  grpRen:el=>{const i=+el.dataset.v,o=S.groups[i];const n=(prompt('組別新名稱',o)||'').trim();if(!n||n===o)return;S.groups[i]=n;S.teams.forEach(t=>{if(t.group===o)t.group=n});S.games.forEach(g=>{if(g.group===o)g.group=n});save();render()},
  grpDel:el=>{const i=+el.dataset.v,o=S.groups[i];if(S.teams.some(t=>t.group===o))return alert('這個組別還有隊伍，請先刪除或移動隊伍');S.groups.splice(i,1);save();render()},
